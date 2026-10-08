@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import express from "express";
+import { logger } from "../src/lib/logger.js";
 import backupsRouter from "../src/routes/backups.js";
 
 const validArchive = Buffer.from("PGDMP test archive with complete data blocks");
@@ -74,7 +75,7 @@ async function requestAsRole(
   }
 }
 
-async function createMockPgRestore() {
+async function createMockPgRestore(options: { failDuringApply?: boolean } = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), "915motors-test-pg-restore-"));
   const executablePath = path.join(directory, "pg_restore");
   const logPath = path.join(directory, "calls.log");
@@ -107,6 +108,10 @@ if (fileOptionIndex !== -1) {
 
 if (args.includes("--dbname")) {
   fs.writeFileSync(process.env.PGRESTORE_TEST_DATABASE_STATE, "modified");
+  if (process.env.PGRESTORE_TEST_FAIL_DURING_APPLY === "true") {
+    console.error("Simulated restore failure after modifying the database");
+    process.exit(1);
+  }
   process.exit(0);
 }
 
@@ -116,7 +121,7 @@ process.exit(2);
   await chmod(executablePath, 0o700);
   await writeFile(logPath, "");
   await writeFile(databaseStatePath, "unchanged");
-  return { directory, executablePath, logPath, databaseStatePath };
+  return { directory, executablePath, logPath, databaseStatePath, failDuringApply: options.failDuringApply ?? false };
 }
 
 function mockRestoreEnvironment(mock: Awaited<ReturnType<typeof createMockPgRestore>>) {
@@ -126,6 +131,7 @@ function mockRestoreEnvironment(mock: Awaited<ReturnType<typeof createMockPgRest
     PGRESTORE_TEST_LOG: mock.logPath,
     PGRESTORE_TEST_DATABASE_STATE: mock.databaseStatePath,
     PGRESTORE_TEST_VALID_ARCHIVE: validArchive.toString(),
+    PGRESTORE_TEST_FAIL_DURING_APPLY: String(mock.failDuringApply),
   };
 }
 
@@ -244,6 +250,50 @@ test("restore rejects corrupt and truncated archives before applying objects", a
       });
     }
   } finally {
+    await rm(mock.directory, { recursive: true, force: true });
+  }
+});
+
+test("restore warns and records failure when pg_restore fails after changing the test database", async () => {
+  const mock = await createMockPgRestore({ failDuringApply: true });
+  const loggerWithReplaceableError = logger as unknown as {
+    error: (details: unknown, message: string) => void;
+  };
+  const originalLoggerError = loggerWithReplaceableError.error;
+  const restoreFailures: Array<{ details: unknown; message: string }> = [];
+  loggerWithReplaceableError.error = (details, message) => {
+    if (message === "Development database restore failed") {
+      restoreFailures.push({ details, message });
+    }
+    originalLoggerError.call(logger, details, message);
+  };
+
+  try {
+    const response = await requestAsRole(
+      "/api/backups/development/restore",
+      mockRestoreEnvironment(mock),
+      "admin",
+      restoreHeaders,
+      { body: validArchive },
+    );
+
+    assert.equal(response.status, 400);
+    const body = await response.json() as { error: string };
+    assert.match(body.error, /development database may have been partially changed/);
+    assert.equal(await readFile(mock.databaseStatePath, "utf8"), "modified");
+
+    const calls = await readFile(mock.logPath, "utf8");
+    assert.match(calls, /--list/);
+    assert.match(calls, /--file=\/dev\/null/);
+    assert.match(calls, /--dbname/);
+    assert.equal(restoreFailures.length, 1);
+    assert.equal(restoreFailures[0].message, "Development database restore failed");
+    assert.match(
+      String((restoreFailures[0].details as { err?: unknown }).err),
+      /pg_restore exited with code 1: Simulated restore failure after modifying the database/,
+    );
+  } finally {
+    loggerWithReplaceableError.error = originalLoggerError;
     await rm(mock.directory, { recursive: true, force: true });
   }
 });
