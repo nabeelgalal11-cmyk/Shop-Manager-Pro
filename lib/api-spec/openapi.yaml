@@ -5227,6 +5227,7 @@ components:
         position: { type: integer, minimum: 1 }
         kind: { type: string, enum: [part, labor, fee, discount] }
         description: { type: string }
+        discountCode: { type: [string, "null"], maxLength: 64, description: "Optional code attached to a discount line." }
         quantity: { type: string, pattern: '^\d+(\.\d{1,3})?$', example: "1.000" }
         unitPrice: { type: string, pattern: '^\d+(\.\d{1,2})?$', example: "0.00" }
         priceIncludesTax: { type: boolean, description: "For part items, the entered price already includes tax and is excluded from the tax calculation." }
@@ -5243,6 +5244,7 @@ components:
         position: { type: integer, minimum: 1 }
         kind: { type: string, enum: [part, labor, fee, discount] }
         description: { type: string, minLength: 1 }
+        discountCode: { type: [string, "null"], maxLength: 64, description: "Optional code attached to a discount line." }
         quantity: { oneOf: [{ type: string }, { type: number }] }
         unitPrice: { oneOf: [{ type: string }, { type: number }] }
         priceIncludesTax: { type: boolean, default: false, description: "Only applies to part items." }
@@ -5304,6 +5306,7 @@ components:
           required: [items]
           properties:
             items: { type: array, items: { $ref: "#/components/schemas/EstimateItem" } }
+            usedDiscountCodes: { type: array, items: { type: string }, readOnly: true }
     EstimateRevisionCreateInput:
       type: object
       additionalProperties: false

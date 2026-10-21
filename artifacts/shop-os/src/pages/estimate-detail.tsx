@@ -83,6 +83,7 @@ export default function EstimateDetail() {
         setDraftItems(estimate.items.map((i: any) => ({
           kind: i.kind,
           description: i.description,
+          discountCode: i.discountCode ?? "",
           quantity: i.kind === "labor" ? Number(i.estimatedHours ?? i.quantity) : Number(i.quantity),
           unitPrice: Number(i.unitPrice),
            unitCost: i.unitCost == null ? null : Number(i.unitCost),
@@ -160,6 +161,7 @@ export default function EstimateDetail() {
       position: idx + 1,
       kind: item.kind,
       description: item.description,
+      ...(item.kind === "discount" ? { discountCode: item.discountCode?.trim() || null } : {}),
       quantity: String(item.quantity),
       unitPrice: String(item.unitPrice),
       ...(item.kind === "part" ? { priceIncludesTax: item.priceIncludesTax === true } : {}),
@@ -398,6 +400,25 @@ export default function EstimateDetail() {
                         value={item.description}
                         onChange={(e) => updateDraftItem(idx, 'description', e.target.value)}
                       />
+                      {item.kind === "discount" && (
+                        <div className="space-y-1.5 pt-1">
+                          <Label htmlFor={`draft-discount-code-${idx}`} className="text-xs">Discount code (optional)</Label>
+                          <Input
+                            id={`draft-discount-code-${idx}`}
+                            placeholder="e.g. FIRSTVISIT"
+                            maxLength={64}
+                            value={item.discountCode ?? ""}
+                            onChange={(e) => updateDraftItem(idx, "discountCode", e.target.value.toUpperCase())}
+                          />
+                          {item.discountCode?.trim() && (estimate?.usedDiscountCodes ?? []).some(
+                            (code: string) => code.toUpperCase() === item.discountCode.trim().toUpperCase(),
+                          ) && (
+                            <div role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                              This customer has used this discount code on a previous invoice. Confirm it is eligible before applying it again.
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {item.kind === "part" && (
                         <div className="relative">
                           <div className="relative">

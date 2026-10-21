@@ -10,4 +10,5 @@ import type { EstimateRevision } from "./estimateRevision";
 
 export type EstimateRevisionDetail = EstimateRevision & {
   items: EstimateItem[];
+  readonly usedDiscountCodes?: readonly string[];
 };

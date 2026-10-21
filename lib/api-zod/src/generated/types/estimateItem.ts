@@ -14,6 +14,12 @@ export interface EstimateItem {
   position: number;
   kind: EstimateItemKind;
   description: string;
+  /**
+   * Optional code attached to a discount line.
+   * @maxLength 64
+   * @nullable
+   */
+  discountCode?: string | null;
   /** @pattern ^\d+(\.\d{1,3})?$ */
   quantity: string;
   /** @pattern ^\d+(\.\d{1,2})?$ */

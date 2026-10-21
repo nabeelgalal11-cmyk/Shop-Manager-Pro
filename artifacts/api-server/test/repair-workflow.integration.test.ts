@@ -5,7 +5,7 @@ import {
 } from "@workspace/db";
 import {
   WorkflowError, cancelRepairOrder, completeRepairOrder, createFinalInvoice,
-  createRepairOrder, createRevision, decideRevision, finalizeProcessorPayment,
+  createRepairOrder, createRevision, decideRevision, finalizeProcessorPayment, getCustomerUsedDiscountCodes,
   getRepairOrderWorkflow, issueInvoice, performWorkItem, reconcileProcessorPayment,
   recordPayment, replaceDraftItems, reversePayment, sendRevision, voidInvoice,
 } from "../src/lib/repair-workflow.ts";
@@ -74,7 +74,7 @@ before(async () => {
 });
 after(cleanup);
 
-async function authorized(items = [
+async function authorized(items: any[] = [
   { position: 1, kind: "labor" as const, description: "Diagnosis", quantity: "1.500", unitPrice: "100.00" },
   { position: 2, kind: "part" as const, description: "Part", quantity: "1.000", unitPrice: "50.00" },
 ]) {
@@ -114,6 +114,24 @@ test("tax-inclusive part prices are not taxed again and survive authorization", 
   assert.equal(invoice.taxAmount, "3.13");
   const finalWorkflow = await getRepairOrderWorkflow(ro.id);
   assert.equal(finalWorkflow.invoice?.items[0].priceIncludesTax, true);
+});
+
+test("discount codes survive draft, authorization, and final invoice", async () => {
+  const { ro } = await authorized([
+    { position: 1, kind: "labor", description: "Oil service", quantity: 1, unitPrice: 100 },
+    { position: 2, kind: "discount", description: "First visit", discountCode: " firstvisit ", quantity: 1, unitPrice: 10 },
+  ]);
+  const workflow = await getRepairOrderWorkflow(ro.id);
+  assert.equal(workflow.revisions[0].items[1].discountCode, "FIRSTVISIT");
+  assert.equal(workflow.workItems[1].discountCode, "FIRSTVISIT");
+  for (const work of workflow.workItems) await performWorkItem(work.id, actorId);
+  await completeRepairOrder(ro.id, actorId);
+  const invoice = await createFinalInvoice(ro.id, actorId);
+  const finalWorkflow = await getRepairOrderWorkflow(ro.id);
+  assert.equal(finalWorkflow.invoice?.items.find((item) => item.kind === "discount")?.discountCode, "FIRSTVISIT");
+  assert.equal(invoice.total, "95.63");
+  await issueInvoice(invoice.id, actorId);
+  assert.deepEqual(await getCustomerUsedDiscountCodes(customerId), ["FIRSTVISIT"]);
 });
 
 test("happy path reaches paid with exactly one immutable final invoice", async () => {

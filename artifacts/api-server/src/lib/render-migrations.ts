@@ -12,6 +12,12 @@ const ESTIMATE_TAX_COLUMN_SQL = [
      ADD COLUMN IF NOT EXISTS price_includes_tax boolean NOT NULL DEFAULT false`,
 ];
 
+const DISCOUNT_CODE_COLUMN_SQL = [
+  `ALTER TABLE estimate_items ADD COLUMN IF NOT EXISTS discount_code text`,
+  `ALTER TABLE repair_order_work_items ADD COLUMN IF NOT EXISTS discount_code text`,
+  `ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS discount_code text`,
+];
+
 const SHOP_PROFILE_COLUMN_SQL = [
   `ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS shop_name text`,
   `ALTER TABLE shop_settings ADD COLUMN IF NOT EXISTS address_line1 text`,
@@ -259,6 +265,7 @@ export async function runRenderSchemaMigrations() {
       await withTransaction(client, async () => {
         for (const statement of [
           ...ESTIMATE_TAX_COLUMN_SQL,
+          ...DISCOUNT_CODE_COLUMN_SQL,
           ...SHOP_PROFILE_COLUMN_SQL,
           ...INVENTORY_FITMENT_COLUMN_SQL,
           ...AUTH_STORAGE_SQL,

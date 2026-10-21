@@ -12,6 +12,7 @@ export const estimateItemsTable = pgTable("estimate_items", {
   position: integer("position").notNull(),
   kind: estimateItemKindEnum("kind").notNull(),
   description: text("description").notNull(),
+  discountCode: text("discount_code"),
   quantity: numeric("quantity", { precision: 14, scale: 3 }).notNull().default("1"),
   unitPrice: numeric("unit_price", { precision: 14, scale: 2 }).notNull().default("0"),
   priceIncludesTax: boolean("price_includes_tax").notNull().default(false),

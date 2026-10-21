@@ -840,6 +840,8 @@ export const GetEstimateParams = zod.object({
 export const getEstimateResponseOneTaxRateBpsMin = 0;
 export const getEstimateResponseOneTaxRateBpsMax = 10000;
 
+export const getEstimateResponseTwoItemsItemDiscountCodeMax = 64;
+
 export const getEstimateResponseTwoItemsItemQuantityRegExp = new RegExp(
   "^\\d+(\\.\\d{1,3})?$",
 );
@@ -886,6 +888,11 @@ export const GetEstimateResponse = zod
           position: zod.number().min(1),
           kind: zod.enum(["part", "labor", "fee", "discount"]),
           description: zod.string(),
+          discountCode: zod
+            .string()
+            .max(getEstimateResponseTwoItemsItemDiscountCodeMax)
+            .nullish()
+            .describe("Optional code attached to a discount line."),
           quantity: zod
             .string()
             .regex(getEstimateResponseTwoItemsItemQuantityRegExp),
@@ -905,6 +912,7 @@ export const GetEstimateResponse = zod
           warrantyMiles: zod.number().nullish(),
         }),
       ),
+      usedDiscountCodes: zod.array(zod.string()).optional(),
     }),
   );
 
@@ -1489,6 +1497,8 @@ export const GetRepairOrderParams = zod.object({
 export const getRepairOrderResponseRevisionsItemOneOneTaxRateBpsMin = 0;
 export const getRepairOrderResponseRevisionsItemOneOneTaxRateBpsMax = 10000;
 
+export const getRepairOrderResponseRevisionsItemOneTwoItemsItemDiscountCodeMax = 64;
+
 export const getRepairOrderResponseRevisionsItemOneTwoItemsItemQuantityRegExp =
   new RegExp("^\\d+(\\.\\d{1,3})?$");
 export const getRepairOrderResponseRevisionsItemOneTwoItemsItemUnitPriceRegExp =
@@ -1568,6 +1578,13 @@ export const GetRepairOrderResponse = zod.object({
               position: zod.number().min(1),
               kind: zod.enum(["part", "labor", "fee", "discount"]),
               description: zod.string(),
+              discountCode: zod
+                .string()
+                .max(
+                  getRepairOrderResponseRevisionsItemOneTwoItemsItemDiscountCodeMax,
+                )
+                .nullish()
+                .describe("Optional code attached to a discount line."),
               quantity: zod
                 .string()
                 .regex(
@@ -1591,6 +1608,7 @@ export const GetRepairOrderResponse = zod.object({
               warrantyMiles: zod.number().nullish(),
             }),
           ),
+          usedDiscountCodes: zod.array(zod.string()).optional(),
         }),
       )
       .and(
@@ -2032,6 +2050,8 @@ export const ReplaceEstimateRevisionDraftItemsParams = zod.object({
   revisionId: zod.coerce.number(),
 });
 
+export const replaceEstimateRevisionDraftItemsBodyItemsItemDiscountCodeMax = 64;
+
 export const replaceEstimateRevisionDraftItemsBodyItemsItemPriceIncludesTaxDefault = false;
 export const replaceEstimateRevisionDraftItemsBodyItemsItemWarrantyMonthsMin = 0;
 
@@ -2043,6 +2063,11 @@ export const ReplaceEstimateRevisionDraftItemsBody = zod.object({
       position: zod.number().min(1),
       kind: zod.enum(["part", "labor", "fee", "discount"]),
       description: zod.string().min(1),
+      discountCode: zod
+        .string()
+        .max(replaceEstimateRevisionDraftItemsBodyItemsItemDiscountCodeMax)
+        .nullish()
+        .describe("Optional code attached to a discount line."),
       quantity: zod.union([zod.string(), zod.number()]),
       unitPrice: zod.union([zod.string(), zod.number()]),
       priceIncludesTax: zod
@@ -2328,6 +2353,8 @@ export const GetPublicEstimateRevisionParams = zod.object({
 export const getPublicEstimateRevisionResponseRevisionTaxRateBpsMin = 0;
 export const getPublicEstimateRevisionResponseRevisionTaxRateBpsMax = 10000;
 
+export const getPublicEstimateRevisionResponseItemsItemDiscountCodeMax = 64;
+
 export const getPublicEstimateRevisionResponseItemsItemQuantityRegExp =
   new RegExp("^\\d+(\\.\\d{1,3})?$");
 export const getPublicEstimateRevisionResponseItemsItemUnitPriceRegExp =
@@ -2356,6 +2383,11 @@ export const GetPublicEstimateRevisionResponse = zod.object({
       position: zod.number().min(1),
       kind: zod.enum(["part", "labor", "fee", "discount"]),
       description: zod.string(),
+      discountCode: zod
+        .string()
+        .max(getPublicEstimateRevisionResponseItemsItemDiscountCodeMax)
+        .nullish()
+        .describe("Optional code attached to a discount line."),
       quantity: zod
         .string()
         .regex(getPublicEstimateRevisionResponseItemsItemQuantityRegExp),

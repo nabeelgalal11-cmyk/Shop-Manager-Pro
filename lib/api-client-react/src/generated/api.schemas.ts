@@ -1700,6 +1700,12 @@ export interface EstimateItem {
   position: number;
   kind: EstimateItemKind;
   description: string;
+  /**
+   * Optional code attached to a discount line.
+   * @maxLength 64
+   * @nullable
+   */
+  discountCode?: string | null;
   /** @pattern ^\d+(\.\d{1,3})?$ */
   quantity: string;
   /** @pattern ^\d+(\.\d{1,2})?$ */
@@ -1734,6 +1740,12 @@ export interface EstimateItemInput {
   kind: EstimateItemInputKind;
   /** @minLength 1 */
   description: string;
+  /**
+   * Optional code attached to a discount line.
+   * @maxLength 64
+   * @nullable
+   */
+  discountCode?: string | null;
   quantity: string | number;
   unitPrice: string | number;
   /** Only applies to part items. */
@@ -1846,6 +1858,7 @@ export type EstimateRevisionEmailResult = EstimateRevision & {
 
 export type EstimateRevisionDetail = EstimateRevision & {
   items: EstimateItem[];
+  readonly usedDiscountCodes?: readonly string[];
 };
 
 export type EstimateRevisionCreateInputKind =

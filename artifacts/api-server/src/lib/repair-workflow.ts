@@ -120,7 +120,7 @@ export async function updateIntake(repairOrderId: number, version: number, input
   });
 }
 
-export type DraftItem = { position: number; kind: "part" | "labor" | "fee" | "discount"; description: string; quantity: string | number; unitPrice: string | number; priceIncludesTax?: boolean; unitCost?: string | number | null; inventoryItemId?: number | null; estimatedHours?: string | number | null; warrantyMonths?: number | null; warrantyMiles?: number | null };
+export type DraftItem = { position: number; kind: "part" | "labor" | "fee" | "discount"; description: string; discountCode?: string | null; quantity: string | number; unitPrice: string | number; priceIncludesTax?: boolean; unitCost?: string | number | null; inventoryItemId?: number | null; estimatedHours?: string | number | null; warrantyMonths?: number | null; warrantyMiles?: number | null };
 export async function createRevision(repairOrderId: number, kind: "estimate" | "supplement", actorId: number, taxRateBps = 0) {
   return db.transaction(async (tx) => {
     const [ro] = await tx.select().from(repairOrdersTable).where(eq(repairOrdersTable.id, repairOrderId)).for("update");
@@ -158,6 +158,7 @@ export async function replaceDraftItems(revisionId: number, items: DraftItem[], 
     if (revision.status !== "draft") throw new WorkflowError("Only draft revisions are editable", 409);
     if (new Set(items.map((item) => item.position)).size !== items.length || items.some((item) => item.position < 1 || !item.description.trim())) throw new WorkflowError("Items require unique positive positions and descriptions");
     if (items.some((item) => item.priceIncludesTax && item.kind !== "part")) throw new WorkflowError("Only part prices can include tax");
+    if (items.some((item) => (item.discountCode?.trim().length ?? 0) > 64)) throw new WorkflowError("Discount codes must be 64 characters or fewer");
     const [repairOrder] = await tx.select({ customerId: repairOrdersTable.customerId })
       .from(repairOrdersTable)
       .where(eq(repairOrdersTable.id, revision.repairOrderId));
@@ -172,7 +173,7 @@ export async function replaceDraftItems(revisionId: number, items: DraftItem[], 
       taxExempt,
     );
     await tx.delete(estimateItemsTable).where(eq(estimateItemsTable.estimateRevisionId, revisionId));
-    if (items.length) await tx.insert(estimateItemsTable).values(items.map((item) => ({ ...item, priceIncludesTax: item.kind === "part" && item.priceIncludesTax === true, estimateRevisionId: revisionId, quantity: quantity(milli(item.quantity)), unitPrice: money(cents(item.unitPrice)), unitCost: item.unitCost == null ? null : money(cents(item.unitCost)), estimatedHours: item.estimatedHours == null ? null : String(item.estimatedHours) })));
+    if (items.length) await tx.insert(estimateItemsTable).values(items.map((item) => ({ ...item, discountCode: item.kind === "discount" ? item.discountCode?.trim().toUpperCase() || null : null, priceIncludesTax: item.kind === "part" && item.priceIncludesTax === true, estimateRevisionId: revisionId, quantity: quantity(milli(item.quantity)), unitPrice: money(cents(item.unitPrice)), unitCost: item.unitCost == null ? null : money(cents(item.unitCost)), estimatedHours: item.estimatedHours == null ? null : String(item.estimatedHours) })));
     const [updated] = await tx.update(estimateRevisionsTable).set({ taxRateBps, subtotal: money(totals.subtotalCents), taxAmount: money(totals.taxCents), total: money(totals.totalCents), updatedAt: new Date() }).where(eq(estimateRevisionsTable.id, revisionId)).returning();
     await event(tx, revision.repairOrderId, "note_added", actorId, { revisionId, itemCount: items.length });
     return updated;
@@ -348,7 +349,7 @@ export async function decideRevision(token: string, input: { signerName: string;
       if (missing.length) {
         await tx.insert(repairOrderWorkItemsTable).values(missing.map((item, index) => ({
           repairOrderId: revision.repairOrderId, sourceEstimateItemId: item.id,
-          position: maxPosition + index + 1, kind: item.kind, description: item.description,
+          position: maxPosition + index + 1, kind: item.kind, description: item.description, discountCode: item.discountCode,
            quantity: item.quantity, unitPrice: item.unitPrice, priceIncludesTax: item.priceIncludesTax, unitCost: item.unitCost, estimatedHours: item.estimatedHours,
         })));
       }
@@ -473,7 +474,7 @@ export async function createFinalInvoice(repairOrderId: number, actorId: number)
       taxExempt,
       taxExemptNumber: customer?.taxExemptNumber ?? (customerSnapshot.taxExemptNumber as string | null | undefined) ?? null,
     }).returning();
-    await tx.insert(invoiceItemsTable).values(work.map((item, index) => ({ invoiceId: invoice.id, sourceWorkItemId: item.id, position: index + 1, kind: item.kind, description: item.description, quantity: item.quantity, unitPrice: item.unitPrice, priceIncludesTax: item.priceIncludesTax, unitCost: item.unitCost, lineTotal: money(lineTotalCents({ quantityMilli: milli(item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind })) })));
+    await tx.insert(invoiceItemsTable).values(work.map((item, index) => ({ invoiceId: invoice.id, sourceWorkItemId: item.id, position: index + 1, kind: item.kind, description: item.description, discountCode: item.discountCode, quantity: item.quantity, unitPrice: item.unitPrice, priceIncludesTax: item.priceIncludesTax, unitCost: item.unitCost, lineTotal: money(lineTotalCents({ quantityMilli: milli(item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind })) })));
     await event(tx, repairOrderId, "invoice_created", actorId, { invoiceId: invoice.id });
     return invoice;
   });
@@ -660,4 +661,18 @@ export async function getRepairOrderWorkflow(repairOrderId: number) {
   const invoiceItems = invoice ? await db.select().from(invoiceItemsTable).where(eq(invoiceItemsTable.invoiceId, invoice.id)).orderBy(asc(invoiceItemsTable.position)) : [];
   const payments = invoice ? await db.select().from(paymentsTable).where(eq(paymentsTable.invoiceId, invoice.id)) : [];
   return { repairOrder, revisions: revisions.map((revision) => ({ ...revision, items: items.filter((item) => item.estimateRevisionId === revision.id), approval: approvals.find((approval) => approval.estimateRevisionId === revision.id) ?? null })), approvalItems, workItems, invoice: invoice ? { ...invoice, items: invoiceItems, payments } : null, events };
+}
+
+export async function getCustomerUsedDiscountCodes(customerId: number): Promise<string[]> {
+  const rows = await db.selectDistinct({ discountCode: invoiceItemsTable.discountCode })
+    .from(invoiceItemsTable)
+    .innerJoin(invoicesTable, eq(invoicesTable.id, invoiceItemsTable.invoiceId))
+    .innerJoin(repairOrdersTable, eq(repairOrdersTable.id, invoicesTable.repairOrderId))
+    .where(and(
+      eq(repairOrdersTable.customerId, customerId),
+      eq(invoiceItemsTable.kind, "discount"),
+      inArray(invoicesTable.status, ["issued", "partially_paid", "paid"]),
+      sql`${invoiceItemsTable.discountCode} IS NOT NULL`,
+    ));
+  return [...new Set(rows.map((row) => row.discountCode?.trim().toUpperCase()).filter((code): code is string => Boolean(code)))].sort();
 }

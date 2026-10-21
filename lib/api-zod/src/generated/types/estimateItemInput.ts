@@ -13,6 +13,12 @@ export interface EstimateItemInput {
   kind: EstimateItemInputKind;
   /** @minLength 1 */
   description: string;
+  /**
+   * Optional code attached to a discount line.
+   * @maxLength 64
+   * @nullable
+   */
+  discountCode?: string | null;
   quantity: string | number;
   unitPrice: string | number;
   /** Only applies to part items. */

@@ -14,6 +14,7 @@ export const invoiceItemsTable = pgTable("invoice_items", {
   position: integer("position").notNull(),
   kind: estimateItemKindEnum("kind").notNull(),
   description: text("description").notNull(),
+  discountCode: text("discount_code"),
   quantity: numeric("quantity", { precision: 14, scale: 3 }).notNull(),
   unitPrice: numeric("unit_price", { precision: 14, scale: 2 }).notNull(),
   priceIncludesTax: boolean("price_includes_tax").notNull().default(false),
