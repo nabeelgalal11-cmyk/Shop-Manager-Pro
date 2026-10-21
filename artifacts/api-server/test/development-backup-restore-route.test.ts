@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -75,7 +75,10 @@ async function requestAsRole(
   }
 }
 
-async function createMockPgRestore(options: { failDuringApply?: boolean } = {}) {
+async function createMockPgRestore(options: {
+  failDuringApply?: boolean;
+  timeoutDuringValidation?: boolean;
+} = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), "915motors-test-pg-restore-"));
   const executablePath = path.join(directory, "pg_restore");
   const logPath = path.join(directory, "calls.log");
@@ -98,6 +101,9 @@ if (fileOptionIndex !== -1) {
     ? args[fileOptionIndex + 1]
     : args[fileOptionIndex].slice("--file=".length);
   if (outputPath !== "/dev/null") process.exit(2);
+  if (process.env.PGRESTORE_TEST_TIMEOUT_VALIDATION === "true") {
+    await new Promise(resolve => setTimeout(resolve, 10_000));
+  }
   const archive = fs.readFileSync(archivePath);
   if (!archive.equals(Buffer.from(process.env.PGRESTORE_TEST_VALID_ARCHIVE))) {
     console.error("Archive data failed validation");
@@ -121,7 +127,14 @@ process.exit(2);
   await chmod(executablePath, 0o700);
   await writeFile(logPath, "");
   await writeFile(databaseStatePath, "unchanged");
-  return { directory, executablePath, logPath, databaseStatePath, failDuringApply: options.failDuringApply ?? false };
+  return {
+    directory,
+    executablePath,
+    logPath,
+    databaseStatePath,
+    failDuringApply: options.failDuringApply ?? false,
+    timeoutDuringValidation: options.timeoutDuringValidation ?? false,
+  };
 }
 
 function mockRestoreEnvironment(mock: Awaited<ReturnType<typeof createMockPgRestore>>) {
@@ -132,6 +145,8 @@ function mockRestoreEnvironment(mock: Awaited<ReturnType<typeof createMockPgRest
     PGRESTORE_TEST_DATABASE_STATE: mock.databaseStatePath,
     PGRESTORE_TEST_VALID_ARCHIVE: validArchive.toString(),
     PGRESTORE_TEST_FAIL_DURING_APPLY: String(mock.failDuringApply),
+    PGRESTORE_TEST_TIMEOUT_VALIDATION: String(mock.timeoutDuringValidation),
+    PG_RESTORE_TIMEOUT_MS: mock.timeoutDuringValidation ? "1000" : undefined,
   };
 }
 
@@ -249,6 +264,40 @@ test("restore rejects corrupt and truncated archives before applying objects", a
         assert.doesNotMatch(calls, /--dbname/);
       });
     }
+  } finally {
+    await rm(mock.directory, { recursive: true, force: true });
+  }
+});
+
+test("restore times out during full validation, removes the upload, and never applies to the database", async () => {
+  const mock = await createMockPgRestore({ timeoutDuringValidation: true });
+  const existingRestoreDirectories = new Set(
+    (await readdir(tmpdir())).filter((name) => name.startsWith("915motors-restore-")),
+  );
+
+  try {
+    const response = await requestAsRole(
+      "/api/backups/development/restore",
+      mockRestoreEnvironment(mock),
+      "admin",
+      restoreHeaders,
+      { body: validArchive },
+    );
+
+    assert.equal(response.status, 504);
+    const body = await response.json() as { error: string };
+    assert.match(body.error, /timed out before the restore began/);
+    assert.match(body.error, /database was not changed/);
+    assert.equal(await readFile(mock.databaseStatePath, "utf8"), "unchanged");
+
+    const calls = await readFile(mock.logPath, "utf8");
+    assert.match(calls, /--list/);
+    assert.match(calls, /--file=\/dev\/null/);
+    assert.doesNotMatch(calls, /--dbname/);
+
+    const remainingRestoreDirectories = (await readdir(tmpdir()))
+      .filter((name) => name.startsWith("915motors-restore-") && !existingRestoreDirectories.has(name));
+    assert.deepEqual(remainingRestoreDirectories, []);
   } finally {
     await rm(mock.directory, { recursive: true, force: true });
   }

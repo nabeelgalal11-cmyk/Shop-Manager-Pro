@@ -14,6 +14,10 @@ import { logger } from "../lib/logger.js";
 
 const router: IRouter = Router();
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
+// Each pg_restore invocation is capped at 15 minutes; deployments may lower
+// this with PG_RESTORE_TIMEOUT_MS. Uploaded archives are capped at 2 GiB above.
+const MAX_PG_RESTORE_TIMEOUT_MS = 15 * 60 * 1000;
+const PG_RESTORE_TERMINATION_GRACE_MS = 5 * 1000;
 const RESTORE_CONFIRMATION = "RESTORE DEVELOPMENT DATABASE";
 
 function isRenderDeployment(): boolean {
@@ -45,17 +49,64 @@ function databaseToolEnvironment(connectionString: string): NodeJS.ProcessEnv {
   return env;
 }
 
+class PgRestoreTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(`pg_restore timed out after ${timeoutMs} ms.`);
+    this.name = "PgRestoreTimeoutError";
+  }
+}
+
+function pgRestoreTimeoutMs(env: NodeJS.ProcessEnv): number {
+  const configured = env.PG_RESTORE_TIMEOUT_MS;
+  if (configured === undefined || configured === "") return MAX_PG_RESTORE_TIMEOUT_MS;
+  if (!/^[1-9]\d*$/.test(configured)) {
+    throw new Error("PG_RESTORE_TIMEOUT_MS must be a positive integer no greater than 900000.");
+  }
+  const timeoutMs = Number(configured);
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs > MAX_PG_RESTORE_TIMEOUT_MS) {
+    throw new Error("PG_RESTORE_TIMEOUT_MS must be a positive integer no greater than 900000.");
+  }
+  return timeoutMs;
+}
+
 function runPgRestore(args: string[], env: NodeJS.ProcessEnv): Promise<string> {
+  const timeoutMs = pgRestoreTimeoutMs(env);
   return new Promise((resolve, reject) => {
     const child = spawn("pg_restore", args, { env, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
+    let settled = false;
+    let timedOut = false;
+    let terminationTimer: NodeJS.Timeout | undefined;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      terminationTimer = setTimeout(() => {
+        if (!settled) child.kill("SIGKILL");
+      }, PG_RESTORE_TERMINATION_GRACE_MS);
+    }, timeoutMs);
+    const clearTimers = () => {
+      clearTimeout(timeout);
+      if (terminationTimer) clearTimeout(terminationTimer);
+    };
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", (chunk: string) => { stdout = `${stdout}${chunk}`.slice(-8000); });
     child.stderr.on("data", (chunk: string) => { stderr = `${stderr}${chunk}`.slice(-4000); });
-    child.once("error", reject);
+    child.once("error", (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      reject(error);
+    });
     child.once("close", (code, signal) => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      if (timedOut) {
+        reject(new PgRestoreTimeoutError(timeoutMs));
+        return;
+      }
       if (code === 0) {
         resolve(stdout);
       } else {
@@ -241,6 +292,7 @@ router.post("/development/restore", async (req: Request, res: Response) => {
   }
 
   let bytesReceived = 0;
+  let databaseApplyStarted = false;
   try {
     const { target } = destination;
     const directory = await mkdtemp(path.join(tmpdir(), "915motors-restore-"));
@@ -276,10 +328,13 @@ router.post("/development/restore", async (req: Request, res: Response) => {
           ["--exit-on-error", "--no-owner", "--no-acl", "--file=/dev/null", filePath],
           restoreEnvironment,
         );
-      } catch {
+      } catch (error) {
+        // Timeouts are handled outside this validation-specific invalid-archive response.
+        if (error instanceof PgRestoreTimeoutError) throw error;
         sendError(res, 400, "The uploaded file does not contain a valid PostgreSQL archive.");
         return;
       }
+      databaseApplyStarted = true;
       await runPgRestore(
         [
           "--clean",
@@ -308,6 +363,16 @@ router.post("/development/restore", async (req: Request, res: Response) => {
       "Development database restore failed",
     );
     if (!res.headersSent && !res.destroyed) {
+      if (error instanceof PgRestoreTimeoutError) {
+        sendError(
+          res,
+          504,
+          databaseApplyStarted
+            ? "Restore timed out. The development database may have been partially changed; review the error logs before retrying."
+            : "Backup processing timed out before the restore began. The development database was not changed.",
+        );
+        return;
+      }
       if (bytesReceived !== contentLength || !req.complete) {
         sendError(res, 400, "Backup size did not match Content-Length.");
         return;
