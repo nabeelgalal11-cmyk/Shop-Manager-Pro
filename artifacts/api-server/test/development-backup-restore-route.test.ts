@@ -87,7 +87,11 @@ async function createMockPgRestore(options: {
 import fs from "node:fs";
 
 const args = process.argv.slice(2);
-fs.appendFileSync(process.env.PGRESTORE_TEST_LOG, args.join(" ") + "\\n");
+fs.appendFileSync(process.env.PGRESTORE_TEST_LOG, JSON.stringify({
+  args,
+  host: process.env.PGHOST,
+  database: process.env.PGDATABASE,
+}) + "\\n");
 const archivePath = args.at(-1);
 
 if (args.includes("--list")) {
@@ -150,6 +154,19 @@ function mockRestoreEnvironment(mock: Awaited<ReturnType<typeof createMockPgRest
   };
 }
 
+interface MockPgRestoreCall {
+  args: string[];
+  host: string;
+  database: string;
+}
+
+async function readRestoreCalls(logPath: string): Promise<MockPgRestoreCall[]> {
+  const log = await readFile(logPath, "utf8");
+  return log.trim()
+    ? log.trim().split("\n").map((line) => JSON.parse(line) as MockPgRestoreCall)
+    : [];
+}
+
 const restoreHeaders = {
   "content-type": "application/octet-stream",
   "x-backup-filename": "fixture.dump",
@@ -200,6 +217,52 @@ test("restore route rejects unauthenticated and non-admin uploads before process
 
     assert.equal(await readFile(mock.databaseStatePath, "utf8"), "unchanged");
     assert.equal(await readFile(mock.logPath, "utf8"), "");
+  } finally {
+    await rm(mock.directory, { recursive: true, force: true });
+  }
+});
+
+test("admin restore succeeds only against the dedicated development restore database", async () => {
+  const mock = await createMockPgRestore();
+  try {
+    const response = await requestAsRole(
+      "/api/backups/development/restore",
+      mockRestoreEnvironment(mock),
+      "admin",
+      restoreHeaders,
+      { body: validArchive },
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      ok: true,
+      target: { host: "restore-test.neon.tech", database: "restore_db" },
+      fileName: "fixture.dump",
+    });
+    assert.equal(await readFile(mock.databaseStatePath, "utf8"), "modified");
+
+    const calls = await readRestoreCalls(mock.logPath);
+    const applyCalls = calls.filter((call) => call.args.includes("--clean"));
+    assert.equal(applyCalls.length, 1);
+    assert.deepEqual(applyCalls[0], {
+      args: [
+        "--clean",
+        "--if-exists",
+        "--no-owner",
+        "--no-acl",
+        "--exit-on-error",
+        "--dbname",
+        "restore_db",
+        applyCalls[0].args.at(-1),
+      ],
+      host: "restore-test.neon.tech",
+      database: "restore_db",
+    });
+    assert.ok(applyCalls[0].args.at(-1)?.endsWith(".dump"));
+    assert.ok(calls.length >= 3, "expected archive listing, full validation, and database apply");
+    assert.ok(calls.every((call) => call.host === "restore-test.neon.tech"));
+    assert.ok(calls.every((call) => call.database === "restore_db"));
+    assert.ok(calls.every((call) => !call.args.includes("shop_db")));
   } finally {
     await rm(mock.directory, { recursive: true, force: true });
   }
@@ -258,10 +321,10 @@ test("restore rejects corrupt and truncated archives before applying objects", a
         assert.match(body.error, /valid PostgreSQL archive/);
         assert.equal(await readFile(mock.databaseStatePath, "utf8"), "unchanged");
 
-        const calls = await readFile(mock.logPath, "utf8");
-        assert.match(calls, /--list/);
-        assert.match(calls, /--file=\/dev\/null/);
-        assert.doesNotMatch(calls, /--dbname/);
+        const calls = await readRestoreCalls(mock.logPath);
+        assert.ok(calls.some((call) => call.args.includes("--list")));
+        assert.ok(calls.some((call) => call.args.includes("--file=/dev/null")));
+        assert.ok(calls.every((call) => !call.args.includes("--dbname")));
       });
     }
   } finally {
@@ -290,10 +353,10 @@ test("restore times out during full validation, removes the upload, and never ap
     assert.match(body.error, /database was not changed/);
     assert.equal(await readFile(mock.databaseStatePath, "utf8"), "unchanged");
 
-    const calls = await readFile(mock.logPath, "utf8");
-    assert.match(calls, /--list/);
-    assert.match(calls, /--file=\/dev\/null/);
-    assert.doesNotMatch(calls, /--dbname/);
+    const calls = await readRestoreCalls(mock.logPath);
+    assert.ok(calls.some((call) => call.args.includes("--list")));
+    assert.ok(calls.some((call) => call.args.includes("--file=/dev/null")));
+    assert.ok(calls.every((call) => !call.args.includes("--dbname")));
 
     const remainingRestoreDirectories = (await readdir(tmpdir()))
       .filter((name) => name.startsWith("915motors-restore-") && !existingRestoreDirectories.has(name));
@@ -331,10 +394,10 @@ test("restore warns and records failure when pg_restore fails after changing the
     assert.match(body.error, /development database may have been partially changed/);
     assert.equal(await readFile(mock.databaseStatePath, "utf8"), "modified");
 
-    const calls = await readFile(mock.logPath, "utf8");
-    assert.match(calls, /--list/);
-    assert.match(calls, /--file=\/dev\/null/);
-    assert.match(calls, /--dbname/);
+    const calls = await readRestoreCalls(mock.logPath);
+    assert.ok(calls.some((call) => call.args.includes("--list")));
+    assert.ok(calls.some((call) => call.args.includes("--file=/dev/null")));
+    assert.ok(calls.some((call) => call.args.includes("--dbname")));
     assert.equal(restoreFailures.length, 1);
     assert.equal(restoreFailures[0].message, "Development database restore failed");
     assert.match(
