@@ -117,12 +117,31 @@ for (const { source, sourceLabel } of [
   });
 }
 
-test("treats an identical file already in the backup folder as an idempotent success", async () => {
+test("preserves the existing source label when the other source retries an identical backup", async () => {
   await withBackupFile(Buffer.from("saved dump"), async (filePath, sha256) => {
     let listCount = 0;
-    const proxy: DriveProxy = async (requestPath) => {
+    let uploadRequests = 0;
+    let metadataWriteRequests = 0;
+    const existingFile = {
+      id: "drive-file-1",
+      name: "915motors-production-20260929T060000Z.dump",
+      size: String(Buffer.byteLength("saved dump")),
+      appProperties: {
+        backupSha256: sha256,
+        backupSource: "915motors-render",
+      },
+    };
+    const proxy: DriveProxy = async (requestPath, options) => {
+      if (requestPath.startsWith("/upload/")) {
+        uploadRequests += 1;
+        throw new Error("An identical backup should not be uploaded again.");
+      }
+      if (options?.method && options.method !== "GET") {
+        metadataWriteRequests += 1;
+        throw new Error("An existing backup's metadata should not be changed.");
+      }
       if (!requestPath.startsWith("/drive/v3/files?")) {
-        throw new Error("An existing backup should not be uploaded again.");
+        throw new Error(`Unexpected Drive request: ${requestPath}`);
       }
       listCount += 1;
       if (listCount === 1) {
@@ -134,14 +153,7 @@ test("treats an identical file already in the backup folder as an idempotent suc
           }],
         });
       }
-      return jsonResponse({
-        files: [{
-          id: "drive-file-1",
-          name: "915motors-production-20260929T060000Z.dump",
-          size: String(Buffer.byteLength("saved dump")),
-          appProperties: { backupSha256: sha256 },
-        }],
-      });
+      return jsonResponse({ files: [existingFile] });
     };
 
     const result = await uploadDatabaseBackupToDrive({
@@ -156,6 +168,12 @@ test("treats an identical file already in the backup folder as an idempotent suc
     assert.equal(result.fileId, "drive-file-1");
     assert.equal(result.alreadyUploaded, true);
     assert.equal(listCount, 2);
+    assert.equal(uploadRequests, 0);
+    assert.equal(metadataWriteRequests, 0);
+    assert.deepEqual(existingFile.appProperties, {
+      backupSha256: sha256,
+      backupSource: "915motors-render",
+    });
   });
 });
 
