@@ -9,8 +9,10 @@ import type { Request, Response } from "express";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { logger } from "../lib/logger.js";
 import {
+  getLatestBackupFromDrive,
   uploadDatabaseBackupToDrive,
   type DriveBackupSource,
+  type DriveProxy,
 } from "../lib/google-drive-backup.js";
 
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
@@ -193,3 +195,40 @@ export function createBackupUploadHandler(
 }
 
 export const handleBackupUpload = createBackupUploadHandler();
+
+export function createLatestDriveBackupHandler(
+  getLatest: typeof getLatestBackupFromDrive = getLatestBackupFromDrive,
+  createProxy: () => DriveProxy = () => {
+    const connectors = new ReplitConnectors();
+    return (apiPath, options) => connectors.proxy("google-drive", apiPath, options);
+  },
+) {
+  return async function handleLatestDriveBackup(
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    res.setHeader("Cache-Control", "no-store");
+    const token = process.env.BACKUP_UPLOAD_TOKEN?.trim();
+    if (!token || token.length < 32) {
+      sendError(res, 503, "Backup status is not configured.");
+      return;
+    }
+    if (!matchesBearerToken(req.header("authorization"), token)) {
+      sendError(res, 401, "Unauthorized.");
+      return;
+    }
+
+    try {
+      const backup = await getLatest(createProxy());
+      res.json({ available: true, file: backup });
+    } catch (error) {
+      logger.warn(
+        { err: error instanceof Error ? error.message : "unknown error" },
+        "Could not read latest Google Drive backup metadata",
+      );
+      sendError(res, 503, "Google Drive backup status is temporarily unavailable.");
+    }
+  };
+}
+
+export const handleLatestDriveBackup = createLatestDriveBackupHandler();

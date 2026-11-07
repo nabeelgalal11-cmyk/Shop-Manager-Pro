@@ -5562,7 +5562,7 @@ components:
         fileName: { type: string }
     ProductionBackupStatus:
       type: object
-      required: [available, configured, lastSuccessDate, lastAttemptAt, lastError]
+      required: [available, configured, lastSuccessDate, lastAttemptAt, lastError, latestDriveBackup]
       properties:
         available: { type: boolean }
         reason: { type: string }
@@ -5570,3 +5570,20 @@ components:
         lastSuccessDate: { type: [string, "null"], format: date }
         lastAttemptAt: { type: [string, "null"], format: date-time }
         lastError: { type: [string, "null"] }
+        latestDriveBackup:
+          type: object
+          required: [available, file]
+          properties:
+            available: { type: boolean }
+            file:
+              oneOf:
+                - $ref: "#/components/schemas/LatestDriveBackupFile"
+                - type: "null"
+    LatestDriveBackupFile:
+      type: object
+      required: [fileName, createdAt, source, sizeBytes]
+      properties:
+        fileName: { type: string }
+        createdAt: { type: string, format: date-time }
+        source: { type: string, enum: [Render, "GitHub Actions", Unknown] }
+        sizeBytes: { type: [integer, "null"], minimum: 0 }

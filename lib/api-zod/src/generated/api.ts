@@ -5140,6 +5140,8 @@ export const GetDevelopmentBackupStatusResponse = zod.object({
 /**
  * @summary Read the latest automatic production backup result
  */
+export const getProductionBackupStatusResponseLatestDriveBackupFileOneSizeBytesMin = 0;
+
 export const GetProductionBackupStatusResponse = zod.object({
   available: zod.boolean(),
   reason: zod.string().optional(),
@@ -5147,6 +5149,23 @@ export const GetProductionBackupStatusResponse = zod.object({
   lastSuccessDate: zod.coerce.date().nullable(),
   lastAttemptAt: zod.coerce.date().nullable(),
   lastError: zod.string().nullable(),
+  latestDriveBackup: zod.object({
+    available: zod.boolean(),
+    file: zod.union([
+      zod.object({
+        fileName: zod.string(),
+        createdAt: zod.coerce.date(),
+        source: zod.enum(["Render", "GitHub Actions", "Unknown"]),
+        sizeBytes: zod
+          .number()
+          .min(
+            getProductionBackupStatusResponseLatestDriveBackupFileOneSizeBytesMin,
+          )
+          .nullable(),
+      }),
+      zod.null(),
+    ]),
+  }),
 });
 
 /**

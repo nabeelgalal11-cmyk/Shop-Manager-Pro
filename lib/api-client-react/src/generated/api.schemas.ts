@@ -2249,6 +2249,31 @@ export interface DevelopmentBackupRestoreResult {
   fileName: string;
 }
 
+export type LatestDriveBackupFileSource =
+  (typeof LatestDriveBackupFileSource)[keyof typeof LatestDriveBackupFileSource];
+
+export const LatestDriveBackupFileSource = {
+  Render: "Render",
+  GitHub_Actions: "GitHub Actions",
+  Unknown: "Unknown",
+} as const;
+
+export interface LatestDriveBackupFile {
+  fileName: string;
+  createdAt: string;
+  source: LatestDriveBackupFileSource;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  sizeBytes: number | null;
+}
+
+export type ProductionBackupStatusLatestDriveBackup = {
+  available: boolean;
+  file: LatestDriveBackupFile | null;
+};
+
 export interface ProductionBackupStatus {
   available: boolean;
   reason?: string;
@@ -2259,6 +2284,7 @@ export interface ProductionBackupStatus {
   lastAttemptAt: string | null;
   /** @nullable */
   lastError: string | null;
+  latestDriveBackup: ProductionBackupStatusLatestDriveBackup;
 }
 
 /**

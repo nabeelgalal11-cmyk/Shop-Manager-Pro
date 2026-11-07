@@ -21,6 +21,15 @@ type ProductionBackupStatus = {
   lastSuccessDate: string | null;
   lastAttemptAt: string | null;
   lastError: string | null;
+  latestDriveBackup: {
+    available: boolean;
+    file: {
+      fileName: string;
+      createdAt: string;
+      source: string;
+      sizeBytes: number | null;
+    } | null;
+  };
 };
 
 const RESTORE_CONFIRMATION = "RESTORE DEVELOPMENT DATABASE";
@@ -197,7 +206,7 @@ export default function SettingsBackups() {
         <CardHeader>
           <CardTitle>Automatic production backup</CardTitle>
           <CardDescription>
-            Once deployed and configured, production creates one verified backup per New York calendar day after the first successful staff login. It runs in the background and sends the archive to the Google Drive backup relay.
+            Render backup attempts and the newest archive in Google Drive are tracked separately; Drive may also receive backups from GitHub Actions.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
@@ -207,13 +216,26 @@ export default function SettingsBackups() {
                 Configuration: <strong>{productionStatus.configured ? "ready" : "missing or incomplete"}</strong>
               </p>
               <p>
-                Last successful backup: <strong>{productionStatus.lastSuccessDate ?? "none recorded"}</strong>
+                Last successful Render backup: <strong>{productionStatus.lastSuccessDate ?? "none recorded"}</strong>
               </p>
               {productionStatus.lastAttemptAt && (
                 <p className="text-muted-foreground">
-                  Last attempt: {new Date(productionStatus.lastAttemptAt).toLocaleString()}
+                  Last Render attempt: {new Date(productionStatus.lastAttemptAt).toLocaleString()}
                 </p>
               )}
+              <p>
+                Latest file in Google Drive:{" "}
+                <strong>
+                  {productionStatus.latestDriveBackup?.available
+                    ? productionStatus.latestDriveBackup.file
+                      ? `${productionStatus.latestDriveBackup.file.fileName} · ${new Date(productionStatus.latestDriveBackup.file.createdAt).toLocaleString()}`
+                      : "No backup file found"
+                    : "Status unavailable"}
+                </strong>
+                {productionStatus.latestDriveBackup?.file && (
+                  <span className="text-muted-foreground"> ({productionStatus.latestDriveBackup.file.source})</span>
+                )}
+              </p>
               {productionStatus.lastError && (
                 <p className="text-destructive">The latest attempt failed. Check the production service logs.</p>
               )}

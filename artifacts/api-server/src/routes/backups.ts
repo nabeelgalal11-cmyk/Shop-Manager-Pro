@@ -20,6 +20,25 @@ const MAX_PG_RESTORE_TIMEOUT_MS = 15 * 60 * 1000;
 const PG_RESTORE_TERMINATION_GRACE_MS = 5 * 1000;
 const RESTORE_CONFIRMATION = "RESTORE DEVELOPMENT DATABASE";
 
+async function readLatestDriveBackup(uploadUrl: string, token: string) {
+  const url = new URL("/api/backups/latest", uploadUrl);
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error(`Drive status relay returned HTTP ${response.status}`);
+  return await response.json() as {
+    available: boolean;
+    file: {
+      fileName: string;
+      createdAt: string;
+      source: string;
+      sizeBytes: number | null;
+    } | null;
+  };
+}
+
 function isRenderDeployment(): boolean {
   return process.env.RENDER === "true" || Boolean(process.env.RENDER_SERVICE_ID);
 }
@@ -155,6 +174,7 @@ router.get("/production-status", async (_req, res) => {
       lastSuccessDate: null,
       lastAttemptAt: null,
       lastError: null,
+      latestDriveBackup: { available: false, file: null },
     });
     return;
   }
@@ -170,17 +190,33 @@ router.get("/production-status", async (_req, res) => {
     const row = result.rows[0];
     const uploadUrl = process.env.BACKUP_UPLOAD_URL?.trim();
     const uploadToken = process.env.BACKUP_UPLOAD_TOKEN?.trim();
+    const configured = Boolean(
+      process.env.DATABASE_URL &&
+      uploadToken &&
+      uploadToken.length >= 32 &&
+      isAllowedBackupUploadUrl(uploadUrl),
+    );
+    let latestDriveBackup: {
+      available: boolean;
+      file: { fileName: string; createdAt: string; source: string; sizeBytes: number | null } | null;
+    } = { available: false, file: null };
+    if (configured && uploadUrl && uploadToken) {
+      try {
+        latestDriveBackup = await readLatestDriveBackup(uploadUrl, uploadToken);
+      } catch (error) {
+        logger.warn(
+          { err: error instanceof Error ? error.message : "unknown error" },
+          "Could not load latest Google Drive backup status",
+        );
+      }
+    }
     res.json({
       available: true,
-      configured: Boolean(
-        process.env.DATABASE_URL &&
-        uploadToken &&
-        uploadToken.length >= 32 &&
-        isAllowedBackupUploadUrl(uploadUrl),
-      ),
+      configured,
       lastSuccessDate: row?.production_backup_success_date ?? null,
       lastAttemptAt: row?.production_backup_last_attempt_at?.toISOString() ?? null,
       lastError: row?.production_backup_last_error ?? null,
+      latestDriveBackup,
     });
   } catch (error) {
     logger.error(

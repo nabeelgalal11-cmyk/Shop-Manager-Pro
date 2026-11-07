@@ -29,6 +29,7 @@ interface DriveFile {
   name: string;
   size?: string;
   mimeType?: string;
+  createdTime?: string;
   webViewLink?: string;
   appProperties?: Record<string, string>;
 }
@@ -52,6 +53,13 @@ export interface DriveBackupResult {
   sizeBytes: number;
   webViewLink?: string;
   alreadyUploaded: boolean;
+}
+
+export interface LatestDriveBackup {
+  fileName: string;
+  createdAt: string;
+  source: "Render" | "GitHub Actions" | "Unknown";
+  sizeBytes: number | null;
 }
 
 function escapeDriveQuery(value: string): string {
@@ -283,5 +291,52 @@ export async function uploadDatabaseBackupToDrive(
     sizeBytes: Number(uploaded.size) || input.sizeBytes,
     webViewLink: uploaded.webViewLink,
     alreadyUploaded: false,
+  };
+}
+
+export async function getLatestBackupFromDrive(
+  proxy: DriveProxy,
+): Promise<LatestDriveBackup | null> {
+  const folderQuery = new URLSearchParams({
+    q: `name = '${escapeDriveQuery(FOLDER_NAME)}' and mimeType = '${FOLDER_MIME_TYPE}' and trashed = false`,
+    fields: "files(id,name,mimeType)",
+    pageSize: "100",
+  });
+  const folders = await readDriveJson<DriveFileList>(
+    await requestWithRetry(proxy, `${DRIVE_API}/files?${folderQuery}`),
+    "backup folder lookup",
+  );
+  const folderId = folders.files?.find(
+    (file) => file.name === FOLDER_NAME && file.mimeType === FOLDER_MIME_TYPE,
+  )?.id;
+  if (!folderId) return null;
+
+  const backupQuery = new URLSearchParams({
+    q: `'${escapeDriveQuery(folderId)}' in parents and name contains '915motors-production-' and trashed = false`,
+    fields: "files(id,name,createdTime,size,appProperties)",
+    orderBy: "createdTime desc",
+    pageSize: "100",
+  });
+  const backups = await readDriveJson<DriveFileList>(
+    await requestWithRetry(proxy, `${DRIVE_API}/files?${backupQuery}`),
+    "latest backup lookup",
+  );
+  const latest = backups.files
+    ?.filter((file) => /^915motors-production-\d{8}T\d{6}Z\.dump$/.test(file.name))
+    .sort((a, b) => (b.createdTime ?? "").localeCompare(a.createdTime ?? ""))[0];
+  if (!latest?.createdTime) return null;
+
+  const sourceLabel = latest.appProperties?.backupSource;
+  const source = sourceLabel === DRIVE_BACKUP_SOURCE_LABELS.render
+    ? "Render"
+    : sourceLabel === DRIVE_BACKUP_SOURCE_LABELS["github-actions"]
+      ? "GitHub Actions"
+      : "Unknown";
+  const sizeBytes = Number(latest.size);
+  return {
+    fileName: latest.name,
+    createdAt: latest.createdTime,
+    source,
+    sizeBytes: Number.isSafeInteger(sizeBytes) && sizeBytes >= 0 ? sizeBytes : null,
   };
 }

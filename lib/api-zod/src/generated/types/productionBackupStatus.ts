@@ -5,6 +5,7 @@
  * ShopOS Auto Repair Management API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductionBackupStatusLatestDriveBackup } from "./productionBackupStatusLatestDriveBackup";
 
 export interface ProductionBackupStatus {
   available: boolean;
@@ -16,4 +17,5 @@ export interface ProductionBackupStatus {
   lastAttemptAt: Date | null;
   /** @nullable */
   lastError: string | null;
+  latestDriveBackup: ProductionBackupStatusLatestDriveBackup;
 }

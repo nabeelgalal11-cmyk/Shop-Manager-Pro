@@ -3,9 +3,43 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import test from "node:test";
 import express from "express";
-import { createBackupUploadHandler } from "../src/routes/backup-upload.js";
+import { createBackupUploadHandler, createLatestDriveBackupHandler } from "../src/routes/backup-upload.js";
 
 const TEST_TOKEN = "a".repeat(64);
+
+test("latest Drive backup endpoint requires the Render relay token and returns file metadata", async () => {
+  const previousToken = process.env.BACKUP_UPLOAD_TOKEN;
+  process.env.BACKUP_UPLOAD_TOKEN = TEST_TOKEN;
+  const expectedFile = {
+    fileName: "915motors-production-20261021T060000Z.dump",
+    createdAt: "2026-10-21T06:00:00.000Z",
+    source: "GitHub Actions" as const,
+    sizeBytes: 1234,
+  };
+  const app = express();
+  app.get("/api/backups/latest", createLatestDriveBackupHandler(
+    async () => expectedFile,
+    () => async () => new Response(),
+  ));
+  const server = createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const url = `http://127.0.0.1:${address.port}/api/backups/latest`;
+    const unauthenticated = await fetch(url);
+    assert.equal(unauthenticated.status, 401);
+    const authenticated = await fetch(url, { headers: { Authorization: `Bearer ${TEST_TOKEN}` } });
+    assert.equal(authenticated.status, 200);
+    assert.equal(authenticated.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await authenticated.json(), { available: true, file: expectedFile });
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    if (previousToken === undefined) delete process.env.BACKUP_UPLOAD_TOKEN;
+    else process.env.BACKUP_UPLOAD_TOKEN = previousToken;
+  }
+});
 
 test("backup receiver rejects missing credentials and unsafe filenames", async () => {
   const previousToken = process.env.BACKUP_UPLOAD_TOKEN;

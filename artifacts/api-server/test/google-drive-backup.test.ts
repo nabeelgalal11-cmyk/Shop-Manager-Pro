@@ -5,12 +5,61 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  getLatestBackupFromDrive,
   uploadDatabaseBackupToDrive,
   type DriveProxy,
   type DriveProxyOptions,
 } from "../src/lib/google-drive-backup.js";
 
 const folderName = "915 Motors Database Backups";
+
+test("reports the newest verified backup file in Drive with its source and timestamp", async () => {
+  const paths: string[] = [];
+  const proxy: DriveProxy = async (requestPath) => {
+    paths.push(requestPath);
+    if (paths.length === 1) {
+      return jsonResponse({
+        files: [{
+          id: "folder-1",
+          name: folderName,
+          mimeType: "application/vnd.google-apps.folder",
+        }],
+      });
+    }
+    return jsonResponse({
+      files: [
+        {
+          id: "older",
+          name: "915motors-production-20261020T060000Z.dump",
+          createdTime: "2026-10-20T06:00:00.000Z",
+          size: "100",
+          appProperties: { backupSource: "915motors-render" },
+        },
+        {
+          id: "newer",
+          name: "915motors-production-20261021T060000Z.dump",
+          createdTime: "2026-10-21T06:00:00.000Z",
+          size: "200",
+          appProperties: { backupSource: "915motors-github-actions" },
+        },
+        {
+          id: "not-a-backup",
+          name: "notes.txt",
+          createdTime: "2026-10-22T06:00:00.000Z",
+        },
+      ],
+    });
+  };
+
+  const latest = await getLatestBackupFromDrive(proxy);
+  assert.deepEqual(latest, {
+    fileName: "915motors-production-20261021T060000Z.dump",
+    createdAt: "2026-10-21T06:00:00.000Z",
+    source: "GitHub Actions",
+    sizeBytes: 200,
+  });
+  assert.equal(paths.length, 2);
+});
 
 function jsonResponse(value: unknown, status = 200, headers?: HeadersInit): Response {
   return new Response(JSON.stringify(value), {
