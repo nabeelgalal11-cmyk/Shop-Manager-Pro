@@ -11876,6 +11876,87 @@ export function useDownloadDevelopmentBackup<
 }
 
 /**
+ * @summary Create a fresh production archive, save it to Drive, and download it
+ */
+export const getCreateManualProductionBackupUrl = () => {
+  return `/api/backups/production/manual`;
+};
+
+export const createManualProductionBackup = async (
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getCreateManualProductionBackupUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCreateManualProductionBackupMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createManualProductionBackup>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createManualProductionBackup>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["createManualProductionBackup"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createManualProductionBackup>>,
+    void
+  > = () => {
+    return createManualProductionBackup(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateManualProductionBackupMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createManualProductionBackup>>
+>;
+
+export type CreateManualProductionBackupMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a fresh production archive, save it to Drive, and download it
+ */
+export const useCreateManualProductionBackup = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createManualProductionBackup>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createManualProductionBackup>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getCreateManualProductionBackupMutationOptions(options));
+};
+
+/**
  * @summary Read the latest automatic production backup result
  */
 export const getGetProductionBackupStatusUrl = () => {

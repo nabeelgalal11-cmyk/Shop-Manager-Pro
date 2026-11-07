@@ -7,6 +7,8 @@ Daily production PostgreSQL backups should run through the scheduled GitHub Acti
 
 For Drive provenance, authenticate Render uploads with `BACKUP_UPLOAD_TOKEN` and GitHub Actions uploads with a separate `GITHUB_ACTIONS_BACKUP_UPLOAD_TOKEN`. Configure the GitHub token on both the Replit receiver and in GitHub Actions, and do not accept a caller-supplied source label.
 
-**Why:** The user does not want to add a payment card to Render, and HostGator Shared lacks the PostgreSQL client tools required for a complete dump. GitHub Actions' included runner allowance avoids a Render Cron service while Replit retains the Drive connector. Caller-supplied labels can be forged, so distinct bearer credentials are needed for reliable archive provenance.
+The user wants manual production backups saved both to Google Drive and to their device.
+
+**Why:** The user does not want to add a payment card to Render, and HostGator Shared lacks the PostgreSQL client tools required for a complete dump. GitHub Actions' included runner allowance avoids a Render Cron service while Replit retains the Drive connector. Caller-supplied labels can be forged, so distinct bearer credentials are needed for reliable archive provenance. The user explicitly requested both destinations for manual backups.
 
 **How to apply:** Keep the GitHub repository private, configure the external Render database URL and GitHub upload token as repository secrets, and do not add pull-request triggers or print secrets. GitHub Actions may block further runs if the included monthly minutes are exhausted without a payment method. PHP query access is not a substitute for a complete `pg_dump` archive. Keep the Replit `BACKUP_UPLOAD_TOKEN` and GitHub `GITHUB_ACTIONS_BACKUP_UPLOAD_TOKEN` distinct; set the latter in both the Replit receiver environment and the private repository's Actions secrets.

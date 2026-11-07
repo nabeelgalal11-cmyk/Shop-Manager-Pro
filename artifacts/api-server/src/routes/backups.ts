@@ -11,6 +11,7 @@ import { resolveDevelopmentBackupTarget } from "../lib/development-backup-target
 import { requireRole } from "../lib/auth.js";
 import { isAllowedBackupUploadUrl } from "../lib/backup-upload-config.js";
 import { logger } from "../lib/logger.js";
+import { createManualProductionBackupHandler } from "./manual-production-backup.js";
 
 const router: IRouter = Router();
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
@@ -143,6 +144,7 @@ function sendError(res: Response, status: number, message: string): void {
 }
 
 router.use(requireRole("admin"));
+router.post("/production/manual", createManualProductionBackupHandler());
 
 router.get("/development", (_req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -171,6 +173,7 @@ router.get("/production-status", async (_req, res) => {
       available: false,
       reason: "Production backup status is shown only by the production service.",
       configured: false,
+      manualEnabled: false,
       lastSuccessDate: null,
       lastAttemptAt: null,
       lastError: null,
@@ -213,6 +216,7 @@ router.get("/production-status", async (_req, res) => {
     res.json({
       available: true,
       configured,
+      manualEnabled: configured && isRenderDeployment(),
       lastSuccessDate: row?.production_backup_success_date ?? null,
       lastAttemptAt: row?.production_backup_last_attempt_at?.toISOString() ?? null,
       lastError: row?.production_backup_last_error ?? null,

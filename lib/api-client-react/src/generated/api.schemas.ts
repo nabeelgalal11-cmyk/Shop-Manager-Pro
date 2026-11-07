@@ -2306,6 +2306,7 @@ export interface ProductionBackupStatus {
   available: boolean;
   reason?: string;
   configured: boolean;
+  manualEnabled: boolean;
   /** @nullable */
   lastSuccessDate: string | null;
   /** @nullable */

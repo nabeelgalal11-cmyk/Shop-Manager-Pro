@@ -5209,6 +5209,7 @@ export const GetProductionBackupStatusResponse = zod.object({
   available: zod.boolean(),
   reason: zod.string().optional(),
   configured: zod.boolean(),
+  manualEnabled: zod.boolean(),
   lastSuccessDate: zod.coerce.date().nullable(),
   lastAttemptAt: zod.coerce.date().nullable(),
   lastError: zod.string().nullable(),

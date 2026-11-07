@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ProductionBackupStatus } from "@workspace/api-client-react";
 import { AlertTriangle, Database, Download, HardDriveUpload, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,24 +15,6 @@ type BackupStatus = {
   target: { host: string; database: string } | null;
 };
 
-type ProductionBackupStatus = {
-  available: boolean;
-  reason?: string;
-  configured: boolean;
-  lastSuccessDate: string | null;
-  lastAttemptAt: string | null;
-  lastError: string | null;
-  latestDriveBackup: {
-    available: boolean;
-    file: {
-      fileName: string;
-      createdAt: string;
-      source: string;
-      sizeBytes: number | null;
-    } | null;
-  };
-};
-
 const RESTORE_CONFIRMATION = "RESTORE DEVELOPMENT DATABASE";
 
 export default function SettingsBackups() {
@@ -43,6 +26,60 @@ export default function SettingsBackups() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState("");
+  const [backingUp, setBackingUp] = useState(false);
+  const [manualMessage, setManualMessage] = useState("");
+  const [manualWarning, setManualWarning] = useState(false);
+  const [manualDownload, setManualDownload] = useState<{ url: string; fileName: string } | null>(null);
+
+  useEffect(() => () => {
+    if (manualDownload) URL.revokeObjectURL(manualDownload.url);
+  }, [manualDownload]);
+
+  const manualBackup = async () => {
+    if (backingUp || !productionStatus?.manualEnabled) return;
+    setBackingUp(true);
+    setManualMessage("");
+    setManualWarning(false);
+    setManualDownload(null);
+    try {
+      const response = await fetch("/api/backups/production/manual", { method: "POST" });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error ?? "Unable to create a manual production backup.");
+      }
+      if (!response.headers.get("content-type")?.includes("application/octet-stream")) {
+        throw new Error("The server did not return a backup archive. The production update may not be deployed yet.");
+      }
+      const blob = await response.blob();
+      if (!blob.size) throw new Error("The server returned an empty archive.");
+      const disposition = response.headers.get("content-disposition") ?? "";
+      const matchedName = disposition.match(/filename="?(915motors-production-\d{8}T\d{6}Z\.dump)"?/);
+      const fileName = matchedName?.[1] ?? "915motors-production.dump";
+      const url = URL.createObjectURL(blob);
+      setManualDownload({ url, fileName });
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      const saved = response.headers.get("X-Backup-Drive-Status") === "saved";
+      setManualWarning(!saved);
+      setManualMessage(saved
+        ? "Backup saved to Google Drive. Your download has started; use the link below if your browser did not start it."
+        : "Your backup is ready to download, but saving to Google Drive failed. Keep the downloaded file and check the production service logs.");
+    } catch (error) {
+      setManualWarning(true);
+      setManualMessage(`${error instanceof Error ? error.message : "Unable to confirm backup completion."} If the connection was interrupted, check Google Drive before retrying.`);
+    } finally {
+      // Refresh both Render's attempt status and the newest Drive archive, including
+      // when the request disconnected after a successful server-side upload.
+      await fetch("/api/backups/production-status", { cache: "no-store" })
+        .then(async (response) => { if (response.ok) setProductionStatus(await response.json()); })
+        .catch(() => undefined);
+      setBackingUp(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -110,7 +147,7 @@ export default function SettingsBackups() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Database Backups</h1>
           <p className="mt-1 text-muted-foreground">
-            Back up or restore only through a separate database endpoint that exactly matches an explicit allowlist.
+            Create production backups or safely test restores using a separate, explicitly allowlisted development endpoint.
           </p>
         </div>
       </header>
@@ -201,6 +238,47 @@ export default function SettingsBackups() {
           <AlertDescription>{status?.reason ?? "Could not verify a development database target."}</AlertDescription>
         </Alert>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Manual production backup</CardTitle>
+          <CardDescription>
+            Create a fresh snapshot of the live database, save it to Google Drive, and download the same archive to your device. This does not restore or replace any data.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button className="max-w-full whitespace-normal" onClick={manualBackup} disabled={backingUp || !productionStatus?.manualEnabled}>
+            <Download className="mr-2 h-4 w-4" />
+            {backingUp ? "Creating backup and saving to Drive…" : "Back up now — Drive + download"}
+          </Button>
+          {backingUp && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Keep this page open until the archive is ready. Larger databases may take a few minutes.
+            </p>
+          )}
+          {!productionStatus?.manualEnabled && (
+            <p className="text-sm text-muted-foreground">
+              Available to admins on the Render production app when its backup configuration is ready.
+            </p>
+          )}
+          {manualMessage && (
+            <Alert variant={manualWarning ? "destructive" : "default"}>
+              <AlertTitle>{manualWarning ? "Backup needs attention" : "Backup ready"}</AlertTitle>
+              <AlertDescription aria-live="polite">{manualMessage}</AlertDescription>
+            </Alert>
+          )}
+          {manualDownload && (
+            <div className="space-y-2">
+              <Button variant="outline" asChild>
+                <a href={manualDownload.url} download={manualDownload.fileName}>
+                  <Download className="mr-2 h-4 w-4" />Download backup again
+                </a>
+              </Button>
+              <p className="break-all text-xs text-muted-foreground">{manualDownload.fileName}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

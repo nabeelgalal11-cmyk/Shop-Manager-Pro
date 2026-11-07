@@ -2576,6 +2576,26 @@ paths:
                 type: string
                 format: binary
         "403": { description: Backup is disabled outside development }
+  /backups/production/manual:
+    post:
+      operationId: createManualProductionBackup
+      tags: [backups]
+      summary: Create a fresh production archive, save it to Drive, and download it
+      responses:
+        "200":
+          description: Fresh archive; X-Backup-Drive-Status reports saved or failed independently
+          headers:
+            X-Backup-Drive-Status:
+              schema: { type: string, enum: [saved, failed] }
+            Content-Disposition:
+              schema: { type: string }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { description: Sign-in required }
+        "403": { description: Admin access and a Render production runtime are required }
+        "409": { description: Another production backup is running }
+        "503": { description: Backup configuration or creation is unavailable }
   /backups/production-status:
     get:
       operationId: getProductionBackupStatus
@@ -5574,11 +5594,12 @@ components:
         fileName: { type: string }
     ProductionBackupStatus:
       type: object
-      required: [available, configured, lastSuccessDate, lastAttemptAt, lastError, latestDriveBackup]
+      required: [available, configured, manualEnabled, lastSuccessDate, lastAttemptAt, lastError, latestDriveBackup]
       properties:
         available: { type: boolean }
         reason: { type: string }
         configured: { type: boolean }
+        manualEnabled: { type: boolean }
         lastSuccessDate: { type: [string, "null"], format: date }
         lastAttemptAt: { type: [string, "null"], format: date-time }
         lastError: { type: [string, "null"] }

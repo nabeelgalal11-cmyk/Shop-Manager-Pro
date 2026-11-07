@@ -95,6 +95,17 @@ function runTool(
       env,
       stdio: ["ignore", stdout ? "pipe" : "ignore", "pipe"],
     });
+    let timedOut = false;
+    let killTimer: NodeJS.Timeout | undefined;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
+    }, 15 * 60 * 1000);
+    const clearTimers = () => {
+      clearTimeout(timeout);
+      if (killTimer) clearTimeout(killTimer);
+    };
     let stderr = "";
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => {
@@ -121,10 +132,16 @@ function runTool(
           child.kill("SIGTERM");
         })
       : Promise.resolve();
-    child.once("error", reject);
+    child.once("error", (error) => {
+      clearTimers();
+      reject(error);
+    });
     child.once("close", (code, signal) => {
+      clearTimers();
       void outputPromise.then(() => {
-        if (pipelineError) {
+        if (timedOut) {
+          reject(new Error(`${command} timed out while processing the backup.`));
+        } else if (pipelineError) {
           reject(pipelineError);
         } else if (code === 0) {
           resolve();
@@ -151,6 +168,8 @@ async function createDump(filePath: string): Promise<number> {
   if (size > MAX_BACKUP_BYTES) throw new Error("Backup exceeds the 2 GiB upload limit.");
 
   await runTool("pg_restore", ["--list", filePath], databaseToolEnvironment());
+  // Read every compressed payload block, not just the archive table of contents.
+  await runTool("pg_restore", ["--file=/dev/null", "--exit-on-error", filePath], databaseToolEnvironment());
   return size;
 }
 
@@ -160,7 +179,7 @@ async function sha256File(filePath: string): Promise<string> {
   return digest.digest("hex");
 }
 
-async function reserveDailyBackup(date: string): Promise<BackupReservation | null> {
+async function reserveDailyBackup(date: string, manual = false): Promise<BackupReservation | null> {
   const client = await pool.connect();
   const lockToken = randomUUID();
   try {
@@ -188,12 +207,11 @@ async function reserveDailyBackup(date: string): Promise<BackupReservation | nul
       };
     }
 
-    if (settings.production_backup_success_date === date) {
+    if (!manual && settings.production_backup_success_date === date) {
       await client.query("COMMIT");
       return null;
     }
     if (
-      settings.production_backup_lock_date === date &&
       settings.production_backup_lock_until &&
       new Date(settings.production_backup_lock_until).getTime() > Date.now()
     ) {
@@ -247,28 +265,7 @@ async function createAndUploadDailyBackup(date: string): Promise<void> {
     const now = new Date();
     const fileName = backupFileName(now);
     const sizeBytes = await createDump(filePath);
-    const sha256 = await sha256File(filePath);
-    const token = process.env.BACKUP_UPLOAD_TOKEN!;
-
-    const response = await fetch(uploadUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/octet-stream",
-        "Content-Length": String(sizeBytes),
-        "X-Backup-Filename": fileName,
-        "X-Backup-SHA256": sha256,
-      },
-      body: Readable.toWeb(createReadStream(filePath)) as BodyInit,
-      signal: AbortSignal.timeout(60 * 60 * 1000),
-      duplex: "half",
-    } as RequestInit & { duplex: "half" });
-
-    if (!response.ok) {
-      const detail = (await response.text().catch(() => "")).slice(0, 300);
-      throw new Error(`Backup relay returned HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
-    }
-    await response.arrayBuffer();
+    await uploadProductionArchive(uploadUrl, filePath, fileName, sizeBytes);
     await finishDailyBackup(reservation, true);
     logger.info({ fileName, sizeBytes }, "Daily production database backup completed");
   } catch (error) {
@@ -283,6 +280,73 @@ async function createAndUploadDailyBackup(date: string): Promise<void> {
     if (directory) {
       await rm(directory, { recursive: true, force: true }).catch(() => undefined);
     }
+  }
+}
+
+async function uploadProductionArchive(uploadUrl: string, filePath: string, fileName: string, sizeBytes: number) {
+  const sha256 = await sha256File(filePath);
+  const response = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.BACKUP_UPLOAD_TOKEN!.trim()}`,
+      "Content-Type": "application/octet-stream",
+      "Content-Length": String(sizeBytes),
+      "X-Backup-Filename": fileName,
+      "X-Backup-SHA256": sha256,
+    },
+    body: Readable.toWeb(createReadStream(filePath)) as BodyInit,
+    signal: AbortSignal.timeout(60 * 60 * 1000),
+    duplex: "half",
+  } as RequestInit & { duplex: "half" });
+  if (!response.ok) throw new Error(`Backup relay returned HTTP ${response.status}`);
+  await response.arrayBuffer();
+}
+
+export class ManualProductionBackupError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+/** A request-scoped archive; durable retention remains in Google Drive. */
+export async function prepareManualProductionBackup() {
+  if (!(process.env.RENDER === "true" || process.env.RENDER_SERVICE_ID)) {
+    throw new ManualProductionBackupError(403, "Manual production backups must run on the Render production service.");
+  }
+  const uploadUrl = configuredUploadUrl();
+  if (!uploadUrl || !process.env.DATABASE_URL) {
+    throw new ManualProductionBackupError(503, "Production backup configuration is missing or incomplete.");
+  }
+  const reservation = await reserveDailyBackup(localBackupDate(), true);
+  if (!reservation) {
+    throw new ManualProductionBackupError(409, "Another production backup is running. Try again after it finishes.");
+  }
+  let directory: string | null = null;
+  try {
+    directory = await mkdtemp(path.join(tmpdir(), "915motors-manual-production-"));
+    const filePath = path.join(directory, "production.dump");
+    const fileName = backupFileName();
+    const sizeBytes = await createDump(filePath);
+    let driveSaved = false;
+    try {
+      await uploadProductionArchive(uploadUrl, filePath, fileName, sizeBytes);
+      driveSaved = true;
+    } catch (error) {
+      logger.warn({ err: error instanceof Error ? error.message : "unknown error" }, "Manual backup created but Drive upload failed");
+    }
+    await finishDailyBackup(reservation, driveSaved);
+    const completedDirectory = directory;
+    logger.info({ fileName, sizeBytes, driveSaved }, "Manual production backup ready for download");
+    return {
+      filePath, fileName, sizeBytes, driveSaved,
+      cleanup: () => rm(completedDirectory, { recursive: true, force: true }),
+    };
+  } catch (error) {
+    await finishDailyBackup(reservation, false).catch((releaseError) => {
+      logger.error({ err: releaseError }, "Could not release manual production backup lock");
+    });
+    if (directory) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
+    throw error;
   }
 }
 
