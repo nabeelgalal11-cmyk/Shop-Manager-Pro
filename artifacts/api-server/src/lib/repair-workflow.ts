@@ -7,7 +7,7 @@
 import { randomBytes, createHash } from "node:crypto";
 import {
   db, customersTable, employeesTable, estimateApprovalItemsTable,
-  estimateApprovalsTable, estimateItemsTable, estimateRevisionsTable,
+  estimateApprovalsTable, estimateItemsTable, estimateRevisionsTable, discountCodePoliciesTable,
   idempotencyKeysTable, inventoryTable, invoiceItemsTable, invoicesTable, paymentsTable, repairOrderEventsTable, repairOrdersTable,
   repairOrderWorkItemsTable, stockMovementsTable, vehiclesTable,
   calculateInvoiceTotals, canTransitionEstimateRevision, canTransitionRepairOrder,
@@ -39,6 +39,49 @@ const money = (value: bigint) => {
   return `${sign}${n / 100n}.${(n % 100n).toString().padStart(2, "0")}`;
 };
 const quantity = (value: bigint) => `${value / 1000n}.${(value % 1000n).toString().padStart(3, "0")}`;
+const normalizeDiscountCode = (value: unknown) => typeof value === "string" ? value.trim().toUpperCase() : "";
+const dateOnly = (value: unknown, field: string): string | null => {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new WorkflowError(`Invalid ${field}`);
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw new WorkflowError(`Invalid ${field}`);
+  return value;
+};
+async function lockDiscountCodes(tx: Tx, codes: string[]) {
+  for (const code of [...new Set(codes)].sort()) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${code}, 0))`);
+  }
+}
+async function assertDiscountCodesAvailable(tx: Tx, codes: string[]) {
+  const normalizedCodes = [...new Set(codes.map(normalizeDiscountCode).filter(Boolean))].sort();
+  await lockDiscountCodes(tx, normalizedCodes);
+  for (const code of normalizedCodes) {
+    const [policy] = await tx.select({
+      expiresOn: discountCodePoliciesTable.expiresOn,
+      redemptionLimit: discountCodePoliciesTable.redemptionLimit,
+      today: sql<string>`CURRENT_DATE::text`,
+    }).from(discountCodePoliciesTable)
+      .where(eq(discountCodePoliciesTable.code, code));
+    if (!policy) continue;
+    if (policy.expiresOn && policy.expiresOn < policy.today) {
+      throw new WorkflowError(`Discount code ${code} has expired`, 409);
+    }
+    if (policy.redemptionLimit != null) {
+      const [redemptions] = await tx.select({
+        count: sql<number>`count(distinct ${invoicesTable.id})::int`,
+      }).from(invoiceItemsTable)
+        .innerJoin(invoicesTable, eq(invoicesTable.id, invoiceItemsTable.invoiceId))
+        .where(and(
+          eq(invoiceItemsTable.kind, "discount"),
+          sql`upper(trim(${invoiceItemsTable.discountCode})) = ${code}`,
+          sql`${invoicesTable.status} <> 'void'`,
+        ));
+      if (Number(redemptions.count) >= policy.redemptionLimit) {
+        throw new WorkflowError(`Discount code ${code} has reached its redemption limit`, 409);
+      }
+    }
+  }
+}
 const timestamp = (value: unknown, field: string): Date | null | undefined => {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
@@ -120,7 +163,7 @@ export async function updateIntake(repairOrderId: number, version: number, input
   });
 }
 
-export type DraftItem = { position: number; kind: "part" | "labor" | "fee" | "discount"; description: string; discountCode?: string | null; quantity: string | number; unitPrice: string | number; priceIncludesTax?: boolean; unitCost?: string | number | null; inventoryItemId?: number | null; estimatedHours?: string | number | null; warrantyMonths?: number | null; warrantyMiles?: number | null };
+export type DraftItem = { position: number; kind: "part" | "labor" | "fee" | "discount"; description: string; discountCode?: string | null; discountExpiresOn?: string | null; discountRedemptionLimit?: number | null; quantity: string | number; unitPrice: string | number; priceIncludesTax?: boolean; unitCost?: string | number | null; inventoryItemId?: number | null; estimatedHours?: string | number | null; warrantyMonths?: number | null; warrantyMiles?: number | null };
 export async function createRevision(repairOrderId: number, kind: "estimate" | "supplement", actorId: number, taxRateBps = 0) {
   return db.transaction(async (tx) => {
     const [ro] = await tx.select().from(repairOrdersTable).where(eq(repairOrdersTable.id, repairOrderId)).for("update");
@@ -159,6 +202,63 @@ export async function replaceDraftItems(revisionId: number, items: DraftItem[], 
     if (new Set(items.map((item) => item.position)).size !== items.length || items.some((item) => item.position < 1 || !item.description.trim())) throw new WorkflowError("Items require unique positive positions and descriptions");
     if (items.some((item) => item.priceIncludesTax && item.kind !== "part")) throw new WorkflowError("Only part prices can include tax");
     if (items.some((item) => (item.discountCode?.trim().length ?? 0) > 64)) throw new WorkflowError("Discount codes must be 64 characters or fewer");
+    const policyItems = items.filter((item) =>
+      item.discountExpiresOn !== undefined || item.discountRedemptionLimit !== undefined,
+    );
+    if (policyItems.some((item) => item.kind !== "discount" || !normalizeDiscountCode(item.discountCode))) {
+      throw new WorkflowError("Expiry dates and redemption limits require a discount code");
+    }
+    if (policyItems.length) {
+      const [actor] = await tx.select({ roles: employeesTable.roles }).from(employeesTable)
+        .where(eq(employeesTable.id, actorId));
+      if (!actor?.roles?.some((role) => role === "admin" || role === "manager")) {
+        throw new WorkflowError("Only managers can change discount code rules", 403);
+      }
+      const policies = new Map<string, { expiresOn?: string | null; redemptionLimit?: number | null }>();
+      for (const item of policyItems) {
+        const code = normalizeDiscountCode(item.discountCode);
+        const expiresOn = item.discountExpiresOn === undefined
+          ? undefined
+          : dateOnly(item.discountExpiresOn, "discount code expiry date");
+        const redemptionLimit = item.discountRedemptionLimit === undefined
+          ? undefined
+          : item.discountRedemptionLimit ?? null;
+        if (redemptionLimit != null && (!Number.isSafeInteger(redemptionLimit) || redemptionLimit < 1)) {
+          throw new WorkflowError("Redemption limits must be positive whole numbers");
+        }
+        const prior = policies.get(code);
+        if (prior &&
+          ((prior.expiresOn !== undefined && expiresOn !== undefined && prior.expiresOn !== expiresOn) ||
+          (prior.redemptionLimit !== undefined && redemptionLimit !== undefined && prior.redemptionLimit !== redemptionLimit))) {
+          throw new WorkflowError(`Discount code ${code} has conflicting rules in this estimate`);
+        }
+        policies.set(code, {
+          expiresOn: expiresOn === undefined ? prior?.expiresOn : expiresOn,
+          redemptionLimit: redemptionLimit === undefined ? prior?.redemptionLimit : redemptionLimit,
+        });
+      }
+      await lockDiscountCodes(tx, [...policies.keys()]);
+      for (const [code, policy] of policies) {
+        const [existingPolicy] = await tx.select().from(discountCodePoliciesTable)
+          .where(eq(discountCodePoliciesTable.code, code));
+        await tx.insert(discountCodePoliciesTable).values({
+          code,
+          expiresOn: policy.expiresOn === undefined ? existingPolicy?.expiresOn ?? null : policy.expiresOn,
+          redemptionLimit: policy.redemptionLimit === undefined ? existingPolicy?.redemptionLimit ?? null : policy.redemptionLimit,
+          updatedAt: new Date(),
+        }).onConflictDoUpdate({
+          target: discountCodePoliciesTable.code,
+          set: {
+            expiresOn: policy.expiresOn === undefined ? existingPolicy?.expiresOn ?? null : policy.expiresOn,
+            redemptionLimit: policy.redemptionLimit === undefined ? existingPolicy?.redemptionLimit ?? null : policy.redemptionLimit,
+            updatedAt: new Date(),
+          },
+        });
+      }
+    }
+    await assertDiscountCodesAvailable(tx, items
+      .filter((item) => item.kind === "discount")
+      .map((item) => item.discountCode ?? ""));
     const [repairOrder] = await tx.select({ customerId: repairOrdersTable.customerId })
       .from(repairOrdersTable)
       .where(eq(repairOrdersTable.id, revision.repairOrderId));
@@ -456,6 +556,9 @@ export async function createFinalInvoice(repairOrderId: number, actorId: number)
       tx.select().from(estimateRevisionsTable).where(eq(estimateRevisionsTable.repairOrderId, repairOrderId)).orderBy(desc(estimateRevisionsTable.revisionNo)).limit(1),
     ]);
     if (!work.length || !revision) throw new WorkflowError("Completed repair order has no performed work or revision", 409);
+    await assertDiscountCodesAvailable(tx, work
+      .filter((item) => item.kind === "discount")
+      .map((item) => item.discountCode ?? ""));
     const [customer] = await tx.select().from(customersTable).where(eq(customersTable.id, ro.customerId));
     const taxExempt = customer?.taxExempt === true || revision.customerSnapshot?.taxExempt === true;
     const taxRateBps = taxExempt ? 0 : revision.taxRateBps;
@@ -675,4 +778,24 @@ export async function getCustomerUsedDiscountCodes(customerId: number): Promise<
       sql`${invoiceItemsTable.discountCode} IS NOT NULL`,
     ));
   return [...new Set(rows.map((row) => row.discountCode?.trim().toUpperCase()).filter((code): code is string => Boolean(code)))].sort();
+}
+
+export async function getDiscountCodePolicyStatuses() {
+  return db.select({
+    code: discountCodePoliciesTable.code,
+    expiresOn: discountCodePoliciesTable.expiresOn,
+    redemptionLimit: discountCodePoliciesTable.redemptionLimit,
+    redeemedCount: sql<number>`count(distinct ${invoicesTable.id}) FILTER (WHERE ${invoicesTable.status} IN ('issued', 'partially_paid', 'paid'))::int`,
+    reservedCount: sql<number>`count(distinct ${invoicesTable.id}) FILTER (WHERE ${invoicesTable.status} = 'draft')::int`,
+  }).from(discountCodePoliciesTable)
+    .leftJoin(invoiceItemsTable, and(
+      eq(invoiceItemsTable.kind, "discount"),
+      sql`upper(trim(${invoiceItemsTable.discountCode})) = ${discountCodePoliciesTable.code}`,
+    ))
+    .leftJoin(invoicesTable, and(
+      eq(invoicesTable.id, invoiceItemsTable.invoiceId),
+      sql`${invoicesTable.status} <> 'void'`,
+    ))
+    .groupBy(discountCodePoliciesTable.code, discountCodePoliciesTable.expiresOn, discountCodePoliciesTable.redemptionLimit)
+    .orderBy(asc(discountCodePoliciesTable.code));
 }

@@ -1746,6 +1746,17 @@ export interface EstimateItemInput {
    * @nullable
    */
   discountCode?: string | null;
+  /**
+   * Manager-configured last valid date for this code.
+   * @nullable
+   */
+  discountExpiresOn?: string | null;
+  /**
+   * Manager-configured total invoice redemption limit.
+   * @minimum 1
+   * @nullable
+   */
+  discountRedemptionLimit?: number | null;
   quantity: string | number;
   unitPrice: string | number;
   /** Only applies to part items. */
@@ -1856,9 +1867,26 @@ export type EstimateRevisionEmailResult = EstimateRevision & {
   readonly emailProvider: string | null;
 };
 
+export interface DiscountCodePolicyStatus {
+  /** @maxLength 64 */
+  code: string;
+  /** @nullable */
+  expiresOn: string | null;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  redemptionLimit: number | null;
+  /** @minimum 0 */
+  redeemedCount: number;
+  /** @minimum 0 */
+  reservedCount: number;
+}
+
 export type EstimateRevisionDetail = EstimateRevision & {
   items: EstimateItem[];
   readonly usedDiscountCodes?: readonly string[];
+  readonly discountCodePolicies?: readonly DiscountCodePolicyStatus[];
 };
 
 export type EstimateRevisionCreateInputKind =

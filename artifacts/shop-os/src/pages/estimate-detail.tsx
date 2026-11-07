@@ -23,6 +23,7 @@ import { CannedJobPicker, type CannedJob } from "@/components/canned-job-picker"
 import { AIEstimateModal } from "@/components/ai-estimate-modal";
 import { RepairGuideModal } from "@/components/repair-guide-modal";
 import { useShopSettings } from "@/hooks/use-shop-settings";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function EstimateDetail() {
   const [match, params] = useRoute("/estimates/:id");
@@ -31,6 +32,8 @@ export default function EstimateDetail() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const printRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const canManageDiscountCodes = !!user?.roles?.some((role) => role === "admin" || role === "manager");
 
   const [isEditing, setIsEditing] = useState(false);
   const [draftItems, setDraftItems] = useState<any[]>([]);
@@ -45,6 +48,25 @@ export default function EstimateDetail() {
   const { data: estimate, isLoading } = useGetEstimate(id, {
     query: { enabled: !!id, queryKey: getGetEstimateQueryKey(id) },
   });
+  const getDiscountPolicy = (code: string) =>
+    (estimate?.discountCodePolicies ?? []).find(
+      (policy: any) => policy.code.toUpperCase() === code.trim().toUpperCase(),
+    );
+  const toDraftItem = (item: any) => {
+    const policy = item.kind === "discount" ? getDiscountPolicy(item.discountCode ?? "") : undefined;
+    return {
+      kind: item.kind,
+      description: item.description,
+      discountCode: item.discountCode ?? "",
+      discountExpiresOn: policy?.expiresOn ?? "",
+      discountRedemptionLimit: policy?.redemptionLimit == null ? "" : String(policy.redemptionLimit),
+      quantity: item.kind === "labor" ? Number(item.estimatedHours ?? item.quantity) : Number(item.quantity),
+      unitPrice: Number(item.unitPrice),
+      unitCost: item.unitCost == null ? null : Number(item.unitCost),
+      inventoryItemId: item.inventoryItemId ?? null,
+      priceIncludesTax: item.kind === "part" && item.priceIncludesTax === true,
+    };
+  };
   const { data: shop } = useShopSettings();
   const vehicleSnapshot = estimate?.vehicleSnapshot as any;
   const vehicleFitmentParams = !showAllInventory && vehicleSnapshot?.year && vehicleSnapshot?.make && vehicleSnapshot?.model
@@ -80,16 +102,7 @@ export default function EstimateDetail() {
   useEffect(() => {
     if (estimate && isEditing) {
       if (draftItems.length === 0 && estimate.items.length > 0) {
-        setDraftItems(estimate.items.map((i: any) => ({
-          kind: i.kind,
-          description: i.description,
-          discountCode: i.discountCode ?? "",
-          quantity: i.kind === "labor" ? Number(i.estimatedHours ?? i.quantity) : Number(i.quantity),
-          unitPrice: Number(i.unitPrice),
-           unitCost: i.unitCost == null ? null : Number(i.unitCost),
-           inventoryItemId: i.inventoryItemId ?? null,
-          priceIncludesTax: i.kind === "part" && i.priceIncludesTax === true,
-        })));
+        setDraftItems(estimate.items.map(toDraftItem));
       }
     }
   }, [estimate, isEditing]);
@@ -162,6 +175,12 @@ export default function EstimateDetail() {
       kind: item.kind,
       description: item.description,
       ...(item.kind === "discount" ? { discountCode: item.discountCode?.trim() || null } : {}),
+      ...(canManageDiscountCodes && item.kind === "discount" && item.discountCode?.trim() ? {
+        discountExpiresOn: item.discountExpiresOn || null,
+        discountRedemptionLimit: item.discountRedemptionLimit === "" || item.discountRedemptionLimit == null
+          ? null
+          : Number(item.discountRedemptionLimit),
+      } : {}),
       quantity: String(item.quantity),
       unitPrice: String(item.unitPrice),
       ...(item.kind === "part" ? { priceIncludesTax: item.priceIncludesTax === true } : {}),
@@ -191,6 +210,11 @@ export default function EstimateDetail() {
   const updateDraftItem = (index: number, field: string, value: any) => {
     const newItems = [...draftItems];
     newItems[index] = { ...newItems[index], [field]: value };
+    if (field === "discountCode") {
+      const policy = getDiscountPolicy(value);
+      newItems[index].discountExpiresOn = policy?.expiresOn ?? "";
+      newItems[index].discountRedemptionLimit = policy?.redemptionLimit == null ? "" : String(policy.redemptionLimit);
+    }
     setDraftItems(newItems);
   };
 
@@ -378,7 +402,19 @@ export default function EstimateDetail() {
                 </div>
               </div>
               <div className="space-y-3">
-                {draftItems.map((item, idx) => (
+                {draftItems.map((item, idx) => {
+                  const code = item.discountCode?.trim().toUpperCase() ?? "";
+                  const policy = code ? getDiscountPolicy(code) : undefined;
+                  const expiresOn = canManageDiscountCodes ? item.discountExpiresOn || null : policy?.expiresOn ?? null;
+                  const limitValue = canManageDiscountCodes ? item.discountRedemptionLimit : policy?.redemptionLimit;
+                  const limit = limitValue === "" || limitValue == null ? null : Number(limitValue);
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const expired = !!expiresOn && new Date(`${expiresOn}T00:00:00`) < today;
+                  const redeemedCount = Number(policy?.redeemedCount ?? 0);
+                  const reservedCount = Number(policy?.reservedCount ?? 0);
+                  const exhausted = limit != null && redeemedCount + reservedCount >= limit;
+                  return (
                   <div key={idx} className="grid grid-cols-1 items-end gap-3 rounded-md border p-3 sm:grid-cols-[120px_minmax(0,1fr)_80px_100px_auto]">
                     <div className="space-y-1.5">
                       <Label htmlFor={`draft-kind-${idx}`} className="text-xs">Type</Label>
@@ -405,6 +441,7 @@ export default function EstimateDetail() {
                           <Label htmlFor={`draft-discount-code-${idx}`} className="text-xs">Discount code (optional)</Label>
                           <Input
                             id={`draft-discount-code-${idx}`}
+                            data-testid={`input-discount-code-${idx}`}
                             placeholder="e.g. FIRSTVISIT"
                             maxLength={64}
                             value={item.discountCode ?? ""}
@@ -413,8 +450,52 @@ export default function EstimateDetail() {
                           {item.discountCode?.trim() && (estimate?.usedDiscountCodes ?? []).some(
                             (code: string) => code.toUpperCase() === item.discountCode.trim().toUpperCase(),
                           ) && (
-                            <div role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                            <div role="status" data-testid={`status-duplicate-discount-code-${idx}`} className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
                               This customer has used this discount code on a previous invoice. Confirm it is eligible before applying it again.
+                            </div>
+                          )}
+                          {(expired || exhausted) && (
+                            <div role="alert" data-testid={`status-invalid-discount-code-${idx}`} className="rounded-md border border-destructive/50 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                              {expired && exhausted
+                                ? `This discount code expired on ${expiresOn} and has reached its redemption limit. It cannot be applied.`
+                                : expired
+                                  ? `This discount code expired on ${expiresOn}. It cannot be applied.`
+                                  : `This discount code has reached its redemption limit (${redeemedCount} redeemed${reservedCount ? `, ${reservedCount} reserved` : ""} of ${limit}). It cannot be applied.`}
+                            </div>
+                          )}
+                          {policy && !expired && !exhausted && (expiresOn || limit != null) && (
+                            <div role="status" data-testid={`status-discount-code-availability-${idx}`} className="rounded-md border px-3 py-2 text-xs text-muted-foreground">
+                              {expiresOn ? `Valid through ${expiresOn}. ` : ""}
+                              {limit != null ? `${redeemedCount} redeemed${reservedCount ? `, ${reservedCount} reserved` : ""} of ${limit} redemptions.` : ""}
+                            </div>
+                          )}
+                          {canManageDiscountCodes && (
+                            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                              <div className="space-y-1">
+                                <Label htmlFor={`draft-discount-expires-${idx}`} className="text-xs">Expiry date (optional)</Label>
+                                <Input
+                                  id={`draft-discount-expires-${idx}`}
+                                  data-testid={`input-discount-expiry-${idx}`}
+                                  type="date"
+                                  disabled={!item.discountCode?.trim()}
+                                  value={item.discountExpiresOn ?? ""}
+                                  onChange={(e) => updateDraftItem(idx, "discountExpiresOn", e.target.value)}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <Label htmlFor={`draft-discount-limit-${idx}`} className="text-xs">Total redemptions (optional)</Label>
+                                <Input
+                                  id={`draft-discount-limit-${idx}`}
+                                  data-testid={`input-discount-redemption-limit-${idx}`}
+                                  type="number"
+                                  min="1"
+                                  step="1"
+                                  placeholder={item.discountCode?.trim() ? "Unlimited" : "Enter code first"}
+                                  disabled={!item.discountCode?.trim()}
+                                  value={item.discountRedemptionLimit ?? ""}
+                                  onChange={(e) => updateDraftItem(idx, "discountRedemptionLimit", e.target.value)}
+                                />
+                              </div>
                             </div>
                           )}
                         </div>
@@ -526,6 +607,7 @@ export default function EstimateDetail() {
                       type="button"
                       variant="ghost"
                       size="icon"
+                      data-testid={`button-remove-estimate-item-${idx}`}
                       onClick={() => removeDraftItem(idx)}
                       className="text-destructive"
                       aria-label={`Remove item ${idx + 1}`}
@@ -534,7 +616,8 @@ export default function EstimateDetail() {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button variant="outline" onClick={() => setIsEditing(false)}>Cancel</Button>
@@ -549,13 +632,7 @@ export default function EstimateDetail() {
                 <h3 className="font-semibold">Items</h3>
                 {isDraft && (
                   <Button variant="outline" size="sm" onClick={() => {
-                    setDraftItems(estimate.items.map((i: any) => ({
-                      kind: i.kind,
-                      description: i.description,
-                      quantity: i.kind === "labor" ? Number(i.estimatedHours ?? i.quantity) : Number(i.quantity),
-                      unitPrice: Number(i.unitPrice),
-                       priceIncludesTax: i.kind === "part" && i.priceIncludesTax === true,
-                    })));
+                    setDraftItems(estimate.items.map(toDraftItem));
                     if (estimate.items.length === 0) {
                       setDraftItems([{ kind: "labor", description: "", quantity: 1, unitPrice: 0, priceIncludesTax: false }]);
                     }

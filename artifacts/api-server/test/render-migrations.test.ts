@@ -30,6 +30,7 @@ const migrations = [
   ),
   openingStockMigration,
   path.join(workspaceRoot, "lib/db/migrations/2026-10-05_persistent_auth_storage.sql"),
+  path.join(workspaceRoot, "lib/db/migrations/2026-10-21_discount_code_policies.sql"),
 ];
 
 let dataDirectory: string;
@@ -327,10 +328,10 @@ test("Render startup migrations apply all declared SQL columns twice without cha
       SELECT count(*)
       FROM information_schema.tables
       WHERE table_schema = current_schema()
-        AND table_name IN ('auth_sessions', 'auth_login_attempts');
+        AND table_name IN ('auth_sessions', 'auth_login_attempts', 'discount_code_policies');
     `),
-    "2",
-    "Render startup creates the shared session and login-attempt stores",
+    "3",
+    "Render startup creates the shared session, login-attempt, and discount-code policy tables",
   );
 
   assert.equal(legacyDataSnapshot(), beforeMigration);

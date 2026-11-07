@@ -848,6 +848,11 @@ export const getEstimateResponseTwoItemsItemQuantityRegExp = new RegExp(
 export const getEstimateResponseTwoItemsItemUnitPriceRegExp = new RegExp(
   "^\\d+(\\.\\d{1,2})?$",
 );
+export const getEstimateResponseTwoDiscountCodePoliciesItemCodeMax = 64;
+
+export const getEstimateResponseTwoDiscountCodePoliciesItemRedeemedCountMin = 0;
+
+export const getEstimateResponseTwoDiscountCodePoliciesItemReservedCountMin = 0;
 
 export const GetEstimateResponse = zod
   .object({
@@ -913,6 +918,27 @@ export const GetEstimateResponse = zod
         }),
       ),
       usedDiscountCodes: zod.array(zod.string()).optional(),
+      discountCodePolicies: zod
+        .array(
+          zod.object({
+            code: zod
+              .string()
+              .max(getEstimateResponseTwoDiscountCodePoliciesItemCodeMax),
+            expiresOn: zod.coerce.date().nullable(),
+            redemptionLimit: zod.number().min(1).nullable(),
+            redeemedCount: zod
+              .number()
+              .min(
+                getEstimateResponseTwoDiscountCodePoliciesItemRedeemedCountMin,
+              ),
+            reservedCount: zod
+              .number()
+              .min(
+                getEstimateResponseTwoDiscountCodePoliciesItemReservedCountMin,
+              ),
+          }),
+        )
+        .optional(),
     }),
   );
 
@@ -1503,6 +1529,11 @@ export const getRepairOrderResponseRevisionsItemOneTwoItemsItemQuantityRegExp =
   new RegExp("^\\d+(\\.\\d{1,3})?$");
 export const getRepairOrderResponseRevisionsItemOneTwoItemsItemUnitPriceRegExp =
   new RegExp("^\\d+(\\.\\d{1,2})?$");
+export const getRepairOrderResponseRevisionsItemOneTwoDiscountCodePoliciesItemCodeMax = 64;
+
+export const getRepairOrderResponseRevisionsItemOneTwoDiscountCodePoliciesItemRedeemedCountMin = 0;
+
+export const getRepairOrderResponseRevisionsItemOneTwoDiscountCodePoliciesItemReservedCountMin = 0;
 
 export const GetRepairOrderResponse = zod.object({
   repairOrder: zod.object({
@@ -1609,6 +1640,29 @@ export const GetRepairOrderResponse = zod.object({
             }),
           ),
           usedDiscountCodes: zod.array(zod.string()).optional(),
+          discountCodePolicies: zod
+            .array(
+              zod.object({
+                code: zod
+                  .string()
+                  .max(
+                    getRepairOrderResponseRevisionsItemOneTwoDiscountCodePoliciesItemCodeMax,
+                  ),
+                expiresOn: zod.coerce.date().nullable(),
+                redemptionLimit: zod.number().min(1).nullable(),
+                redeemedCount: zod
+                  .number()
+                  .min(
+                    getRepairOrderResponseRevisionsItemOneTwoDiscountCodePoliciesItemRedeemedCountMin,
+                  ),
+                reservedCount: zod
+                  .number()
+                  .min(
+                    getRepairOrderResponseRevisionsItemOneTwoDiscountCodePoliciesItemReservedCountMin,
+                  ),
+              }),
+            )
+            .optional(),
         }),
       )
       .and(
@@ -2068,6 +2122,15 @@ export const ReplaceEstimateRevisionDraftItemsBody = zod.object({
         .max(replaceEstimateRevisionDraftItemsBodyItemsItemDiscountCodeMax)
         .nullish()
         .describe("Optional code attached to a discount line."),
+      discountExpiresOn: zod.coerce
+        .date()
+        .nullish()
+        .describe("Manager-configured last valid date for this code."),
+      discountRedemptionLimit: zod
+        .number()
+        .min(1)
+        .nullish()
+        .describe("Manager-configured total invoice redemption limit."),
       quantity: zod.union([zod.string(), zod.number()]),
       unitPrice: zod.union([zod.string(), zod.number()]),
       priceIncludesTax: zod

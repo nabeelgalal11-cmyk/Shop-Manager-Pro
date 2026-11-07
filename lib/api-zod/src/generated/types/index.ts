@@ -55,6 +55,7 @@ export * from "./dashboardSummary";
 export * from "./developmentBackupRestoreResult";
 export * from "./developmentBackupStatus";
 export * from "./developmentBackupTarget";
+export * from "./discountCodePolicyStatus";
 export * from "./employee";
 export * from "./employeeRole";
 export * from "./employeeRolesItem";

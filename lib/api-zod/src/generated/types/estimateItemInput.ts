@@ -19,6 +19,17 @@ export interface EstimateItemInput {
    * @nullable
    */
   discountCode?: string | null;
+  /**
+   * Manager-configured last valid date for this code.
+   * @nullable
+   */
+  discountExpiresOn?: Date | null;
+  /**
+   * Manager-configured total invoice redemption limit.
+   * @minimum 1
+   * @nullable
+   */
+  discountRedemptionLimit?: number | null;
   quantity: string | number;
   unitPrice: string | number;
   /** Only applies to part items. */

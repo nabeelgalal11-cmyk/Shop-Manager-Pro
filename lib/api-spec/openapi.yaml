@@ -5245,6 +5245,8 @@ components:
         kind: { type: string, enum: [part, labor, fee, discount] }
         description: { type: string, minLength: 1 }
         discountCode: { type: [string, "null"], maxLength: 64, description: "Optional code attached to a discount line." }
+        discountExpiresOn: { type: [string, "null"], format: date, description: "Manager-configured last valid date for this code." }
+        discountRedemptionLimit: { type: [integer, "null"], minimum: 1, description: "Manager-configured total invoice redemption limit." }
         quantity: { oneOf: [{ type: string }, { type: number }] }
         unitPrice: { oneOf: [{ type: string }, { type: number }] }
         priceIncludesTax: { type: boolean, default: false, description: "Only applies to part items." }
@@ -5307,6 +5309,16 @@ components:
           properties:
             items: { type: array, items: { $ref: "#/components/schemas/EstimateItem" } }
             usedDiscountCodes: { type: array, items: { type: string }, readOnly: true }
+            discountCodePolicies: { type: array, items: { $ref: "#/components/schemas/DiscountCodePolicyStatus" }, readOnly: true }
+    DiscountCodePolicyStatus:
+      type: object
+      required: [code, expiresOn, redemptionLimit, redeemedCount, reservedCount]
+      properties:
+        code: { type: string, maxLength: 64 }
+        expiresOn: { type: [string, "null"], format: date }
+        redemptionLimit: { type: [integer, "null"], minimum: 1 }
+        redeemedCount: { type: integer, minimum: 0 }
+        reservedCount: { type: integer, minimum: 0 }
     EstimateRevisionCreateInput:
       type: object
       additionalProperties: false

@@ -5,10 +5,12 @@
  * ShopOS Auto Repair Management API
  * OpenAPI spec version: 0.1.0
  */
+import type { DiscountCodePolicyStatus } from "./discountCodePolicyStatus";
 import type { EstimateItem } from "./estimateItem";
 import type { EstimateRevision } from "./estimateRevision";
 
 export type EstimateRevisionDetail = EstimateRevision & {
   items: EstimateItem[];
   readonly usedDiscountCodes?: readonly string[];
+  readonly discountCodePolicies?: readonly DiscountCodePolicyStatus[];
 };

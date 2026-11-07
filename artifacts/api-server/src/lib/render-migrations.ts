@@ -16,6 +16,15 @@ const DISCOUNT_CODE_COLUMN_SQL = [
   `ALTER TABLE estimate_items ADD COLUMN IF NOT EXISTS discount_code text`,
   `ALTER TABLE repair_order_work_items ADD COLUMN IF NOT EXISTS discount_code text`,
   `ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS discount_code text`,
+  `CREATE TABLE IF NOT EXISTS discount_code_policies (
+     code text PRIMARY KEY,
+     expires_on date,
+     redemption_limit integer,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     CONSTRAINT discount_code_policies_limit_positive
+       CHECK (redemption_limit IS NULL OR redemption_limit > 0)
+   )`,
 ];
 
 const SHOP_PROFILE_COLUMN_SQL = [

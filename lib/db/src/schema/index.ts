@@ -9,6 +9,7 @@ export * from "./repair_orders";
 export * from "./estimates";
 export * from "./estimate_revisions";
 export * from "./estimate_items";
+export * from "./discount_code_policies";
 export * from "./estimate_approvals";
 export * from "./estimate_approval_items";
 export * from "./repair_order_work_items";
