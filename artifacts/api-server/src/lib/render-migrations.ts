@@ -51,6 +51,12 @@ const INVENTORY_FITMENT_COLUMN_SQL = [
   `ALTER TABLE inventory ADD COLUMN IF NOT EXISTS compatible_vehicles text`,
 ];
 
+const OIL_CHANGE_REMINDER_SQL = [
+  `ALTER TABLE reminders ADD COLUMN IF NOT EXISTS repair_order_id integer REFERENCES repair_orders(id)`,
+  `ALTER TABLE reminders ADD COLUMN IF NOT EXISTS label_printed boolean NOT NULL DEFAULT false`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS reminders_repair_order_idx ON reminders (repair_order_id)`,
+];
+
 const AUTH_STORAGE_SQL = [
   `ALTER TABLE employees ADD COLUMN IF NOT EXISTS auth_version integer NOT NULL DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS auth_sessions (
@@ -278,6 +284,7 @@ export async function runRenderSchemaMigrations() {
           ...SHOP_PROFILE_COLUMN_SQL,
           ...INVENTORY_FITMENT_COLUMN_SQL,
           ...AUTH_STORAGE_SQL,
+          ...OIL_CHANGE_REMINDER_SQL,
           ...OPENING_STOCK_PREPARE_SQL,
         ]) {
           await client.query(statement);

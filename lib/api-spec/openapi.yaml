@@ -2153,6 +2153,11 @@ paths:
       tags: [reminders]
       summary: List service reminders
       parameters:
+        - name: repairOrderId
+          in: query
+          schema:
+            type: integer
+            minimum: 1
         - name: sent
           in: query
           schema:
@@ -2172,6 +2177,8 @@ paths:
             type: integer
             default: 20
       responses:
+        "400":
+          description: Invalid reminder filters
         "200":
           description: List of reminders
           content:
@@ -2189,6 +2196,10 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateReminderInput"
       responses:
+        "400":
+          description: Invalid service date, mileage, or repair-order link
+        "409":
+          description: This repair order already has an oil-change reminder
         "201":
           description: Reminder created
           content:
@@ -2231,6 +2242,10 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateReminderInput"
       responses:
+        "400":
+          description: Invalid service date, mileage, or repair-order link
+        "404":
+          description: Reminder not found
         "200":
           description: Reminder updated
           content:
@@ -4674,6 +4689,12 @@ components:
           type: integer
         vehicleId:
           type: integer
+          nullable: true
+        repairOrderId:
+          type: integer
+          nullable: true
+        labelPrinted:
+          type: boolean
         serviceType:
           type: string
         dueDate:
@@ -4681,13 +4702,16 @@ components:
           format: date
         dueMileage:
           type: integer
+          nullable: true
         sent:
           type: boolean
         sentAt:
           type: string
           format: date-time
+          nullable: true
         notes:
           type: string
+          nullable: true
         customer:
           $ref: "#/components/schemas/Customer"
         vehicle:
@@ -4714,6 +4738,14 @@ components:
           type: integer
         vehicleId:
           type: integer
+          nullable: true
+        repairOrderId:
+          type: integer
+          minimum: 1
+        labelPrinted:
+          type: boolean
+        sent:
+          type: boolean
         serviceType:
           type: string
         dueDate:
@@ -4721,8 +4753,12 @@ components:
           format: date
         dueMileage:
           type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
         notes:
           type: string
+          nullable: true
       required:
         - customerId
         - serviceType

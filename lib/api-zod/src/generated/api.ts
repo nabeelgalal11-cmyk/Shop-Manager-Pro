@@ -4573,10 +4573,12 @@ export const DeleteOwnerFundingEntryParams = zod.object({
 /**
  * @summary List service reminders
  */
+
 export const getRemindersQueryPageDefault = 1;
 export const getRemindersQueryLimitDefault = 20;
 
 export const GetRemindersQueryParams = zod.object({
+  repairOrderId: zod.coerce.number().min(1).optional(),
   sent: zod.coerce.boolean().optional(),
   overdue: zod.coerce.boolean().optional(),
   page: zod.coerce.number().default(getRemindersQueryPageDefault),
@@ -4588,13 +4590,15 @@ export const GetRemindersResponse = zod.object({
     zod.object({
       id: zod.number(),
       customerId: zod.number(),
-      vehicleId: zod.number().optional(),
+      vehicleId: zod.number().nullish(),
+      repairOrderId: zod.number().nullish(),
+      labelPrinted: zod.boolean().optional(),
       serviceType: zod.string(),
       dueDate: zod.coerce.date(),
-      dueMileage: zod.number().optional(),
+      dueMileage: zod.number().nullish(),
       sent: zod.boolean(),
-      sentAt: zod.coerce.date().optional(),
-      notes: zod.string().optional(),
+      sentAt: zod.coerce.date().nullish(),
+      notes: zod.string().nullish(),
       customer: zod
         .object({
           id: zod.number(),
@@ -4671,13 +4675,24 @@ export const GetRemindersResponse = zod.object({
 /**
  * @summary Create service reminder
  */
+
+export const createReminderBodyDueMileageMin = 0;
+export const createReminderBodyDueMileageMax = 2147483647;
+
 export const CreateReminderBody = zod.object({
   customerId: zod.number(),
-  vehicleId: zod.number().optional(),
+  vehicleId: zod.number().nullish(),
+  repairOrderId: zod.number().min(1).optional(),
+  labelPrinted: zod.boolean().optional(),
+  sent: zod.boolean().optional(),
   serviceType: zod.string(),
   dueDate: zod.coerce.date(),
-  dueMileage: zod.number().optional(),
-  notes: zod.string().optional(),
+  dueMileage: zod
+    .number()
+    .min(createReminderBodyDueMileageMin)
+    .max(createReminderBodyDueMileageMax)
+    .nullish(),
+  notes: zod.string().nullish(),
 });
 
 /**
@@ -4690,13 +4705,15 @@ export const GetReminderParams = zod.object({
 export const GetReminderResponse = zod.object({
   id: zod.number(),
   customerId: zod.number(),
-  vehicleId: zod.number().optional(),
+  vehicleId: zod.number().nullish(),
+  repairOrderId: zod.number().nullish(),
+  labelPrinted: zod.boolean().optional(),
   serviceType: zod.string(),
   dueDate: zod.coerce.date(),
-  dueMileage: zod.number().optional(),
+  dueMileage: zod.number().nullish(),
   sent: zod.boolean(),
-  sentAt: zod.coerce.date().optional(),
-  notes: zod.string().optional(),
+  sentAt: zod.coerce.date().nullish(),
+  notes: zod.string().nullish(),
   customer: zod
     .object({
       id: zod.number(),
@@ -4772,25 +4789,37 @@ export const UpdateReminderParams = zod.object({
   id: zod.coerce.number(),
 });
 
+export const updateReminderBodyDueMileageMin = 0;
+export const updateReminderBodyDueMileageMax = 2147483647;
+
 export const UpdateReminderBody = zod.object({
   customerId: zod.number(),
-  vehicleId: zod.number().optional(),
+  vehicleId: zod.number().nullish(),
+  repairOrderId: zod.number().min(1).optional(),
+  labelPrinted: zod.boolean().optional(),
+  sent: zod.boolean().optional(),
   serviceType: zod.string(),
   dueDate: zod.coerce.date(),
-  dueMileage: zod.number().optional(),
-  notes: zod.string().optional(),
+  dueMileage: zod
+    .number()
+    .min(updateReminderBodyDueMileageMin)
+    .max(updateReminderBodyDueMileageMax)
+    .nullish(),
+  notes: zod.string().nullish(),
 });
 
 export const UpdateReminderResponse = zod.object({
   id: zod.number(),
   customerId: zod.number(),
-  vehicleId: zod.number().optional(),
+  vehicleId: zod.number().nullish(),
+  repairOrderId: zod.number().nullish(),
+  labelPrinted: zod.boolean().optional(),
   serviceType: zod.string(),
   dueDate: zod.coerce.date(),
-  dueMileage: zod.number().optional(),
+  dueMileage: zod.number().nullish(),
   sent: zod.boolean(),
-  sentAt: zod.coerce.date().optional(),
-  notes: zod.string().optional(),
+  sentAt: zod.coerce.date().nullish(),
+  notes: zod.string().nullish(),
   customer: zod
     .object({
       id: zod.number(),

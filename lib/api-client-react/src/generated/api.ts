@@ -9649,7 +9649,7 @@ export const getGetRemindersQueryKey = (params?: GetRemindersParams) => {
 
 export const getGetRemindersQueryOptions = <
   TData = Awaited<ReturnType<typeof getReminders>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
 >(
   params?: GetRemindersParams,
   options?: {
@@ -9679,7 +9679,7 @@ export const getGetRemindersQueryOptions = <
 export type GetRemindersQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReminders>>
 >;
-export type GetRemindersQueryError = ErrorType<unknown>;
+export type GetRemindersQueryError = ErrorType<void>;
 
 /**
  * @summary List service reminders
@@ -9687,7 +9687,7 @@ export type GetRemindersQueryError = ErrorType<unknown>;
 
 export function useGetReminders<
   TData = Awaited<ReturnType<typeof getReminders>>,
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
 >(
   params?: GetRemindersParams,
   options?: {
@@ -9728,7 +9728,7 @@ export const createReminder = async (
 };
 
 export const getCreateReminderMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -9769,13 +9769,13 @@ export type CreateReminderMutationResult = NonNullable<
   Awaited<ReturnType<typeof createReminder>>
 >;
 export type CreateReminderMutationBody = BodyType<CreateReminderInput>;
-export type CreateReminderMutationError = ErrorType<unknown>;
+export type CreateReminderMutationError = ErrorType<void>;
 
 /**
  * @summary Create service reminder
  */
 export const useCreateReminder = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -9902,7 +9902,7 @@ export const updateReminder = async (
 };
 
 export const getUpdateReminderMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -9943,13 +9943,13 @@ export type UpdateReminderMutationResult = NonNullable<
   Awaited<ReturnType<typeof updateReminder>>
 >;
 export type UpdateReminderMutationBody = BodyType<CreateReminderInput>;
-export type UpdateReminderMutationError = ErrorType<unknown>;
+export type UpdateReminderMutationError = ErrorType<void>;
 
 /**
  * @summary Update reminder
  */
 export const useUpdateReminder = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<

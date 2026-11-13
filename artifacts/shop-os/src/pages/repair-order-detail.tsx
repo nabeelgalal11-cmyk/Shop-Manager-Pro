@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
+import { OilChangeReminder } from "@/components/oil-change-reminder";
 
 function fmtUsd(n: number | string) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(n));
@@ -236,6 +237,14 @@ export default function RepairOrderDetail() {
           )}
         </div>
       </div>
+
+      {repairOrder.status !== "cancelled" && <OilChangeReminder
+        key={id}
+        repairOrderId={id}
+        customerId={repairOrder.customerId}
+        vehicleId={repairOrder.vehicleId}
+        serviceMileage={repairOrder.mileageOut ?? repairOrder.mileageIn}
+      />}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">

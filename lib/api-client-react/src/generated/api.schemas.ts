@@ -1206,13 +1206,15 @@ export interface OwnerFundingListResponse {
 export interface Reminder {
   id: number;
   customerId: number;
-  vehicleId?: number;
+  vehicleId?: number | null;
+  repairOrderId?: number | null;
+  labelPrinted?: boolean;
   serviceType: string;
   dueDate: string;
-  dueMileage?: number;
+  dueMileage?: number | null;
   sent: boolean;
-  sentAt?: string;
-  notes?: string;
+  sentAt?: string | null;
+  notes?: string | null;
   customer?: Customer;
   vehicle?: Vehicle;
   createdAt: string;
@@ -1221,11 +1223,19 @@ export interface Reminder {
 
 export interface CreateReminderInput {
   customerId: number;
-  vehicleId?: number;
+  vehicleId?: number | null;
+  /** @minimum 1 */
+  repairOrderId?: number;
+  labelPrinted?: boolean;
+  sent?: boolean;
   serviceType: string;
   dueDate: string;
-  dueMileage?: number;
-  notes?: string;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  dueMileage?: number | null;
+  notes?: string | null;
 }
 
 export interface ReminderListResponse {
@@ -2512,6 +2522,10 @@ export type GetExpensesParams = {
 };
 
 export type GetRemindersParams = {
+  /**
+   * @minimum 1
+   */
+  repairOrderId?: number;
   sent?: boolean;
   overdue?: boolean;
   page?: number;

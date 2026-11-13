@@ -7,6 +7,10 @@
  */
 
 export type GetRemindersParams = {
+  /**
+   * @minimum 1
+   */
+  repairOrderId?: number;
   sent?: boolean;
   overdue?: boolean;
   page?: number;

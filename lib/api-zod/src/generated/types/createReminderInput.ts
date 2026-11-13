@@ -8,9 +8,17 @@
 
 export interface CreateReminderInput {
   customerId: number;
-  vehicleId?: number;
+  vehicleId?: number | null;
+  /** @minimum 1 */
+  repairOrderId?: number;
+  labelPrinted?: boolean;
+  sent?: boolean;
   serviceType: string;
   dueDate: Date;
-  dueMileage?: number;
-  notes?: string;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  dueMileage?: number | null;
+  notes?: string | null;
 }

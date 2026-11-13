@@ -79,7 +79,7 @@ export default function Reminders() {
     tab === "sent"    ? sent    : allItems;
 
   function invalidate() {
-    queryClient.invalidateQueries({ queryKey: getGetRemindersQueryKey({ limit: 200 }) });
+    queryClient.invalidateQueries({ queryKey: getGetRemindersQueryKey() });
   }
 
   function markSent(r: any) {
@@ -123,7 +123,7 @@ export default function Reminders() {
         <div>
           <h1 className="text-3xl font-bold">Reminders</h1>
           <p className="text-muted-foreground">
-            Service reminders for customers. Auto-created when repair orders are completed.
+            Service due dates and mileage for customers. Save the next oil change from its repair order.
           </p>
         </div>
         <Button onClick={() => setModalOpen(true)}>
@@ -173,7 +173,15 @@ export default function Reminders() {
                   <TableCell className="text-muted-foreground text-sm">
                     {r.vehicle ? `${r.vehicle.year} ${r.vehicle.make} ${r.vehicle.model}` : "—"}
                   </TableCell>
-                  <TableCell>{r.serviceType}</TableCell>
+                  <TableCell>
+                    {r.serviceType}
+                    {r.repairOrderId && r.serviceType === "Oil Change" && !r.labelPrinted && (
+                      <a href={`${import.meta.env.BASE_URL}repair-orders/${r.repairOrderId}`}
+                        className="block text-xs font-semibold text-red-700 dark:text-red-300 underline">
+                        Print oil-change label
+                      </a>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <div>
                       <p>{r.dueDate}</p>
