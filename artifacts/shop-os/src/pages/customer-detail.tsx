@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Edit, Trash2, Phone, Mail, MapPin, Car, FileText, Printer } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Phone, Mail, MapPin, Car, FileText, Printer, Tag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -71,7 +71,7 @@ export default function CustomerDetail() {
     query: { enabled: !!id, queryKey: getGetCustomerVehiclesQueryKey(id) },
   });
 
-  const { data: statement } = useGetCustomerStatement(id, {
+  const { data: statement, isLoading: statementLoading, isError: statementError } = useGetCustomerStatement(id, {
     query: { enabled: !!id, queryKey: getGetCustomerStatementQueryKey(id) },
   });
 
@@ -296,6 +296,9 @@ export default function CustomerDetail() {
           <TabsTrigger value="invoices" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none bg-transparent">
             <FileText className="h-4 w-4 mr-2" /> Invoices
           </TabsTrigger>
+          <TabsTrigger value="discounts" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none bg-transparent">
+            <Tag className="h-4 w-4 mr-2" /> Discount Codes
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="vehicles" className="mt-6">
           <Card className="shadow-sm border-border">
@@ -351,6 +354,44 @@ export default function CustomerDetail() {
                   </TableRow>
                 )) : (
                   <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No invoices found.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+        <TabsContent value="discounts" className="mt-6">
+          <Card className="shadow-sm border-border">
+            <CardHeader>
+              <CardTitle className="text-lg">Discount Code History</CardTitle>
+              <p className="text-sm text-muted-foreground">Codes from non-void invoices. Select an entry to review its invoice.</p>
+            </CardHeader>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Discount Code</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Repair Order</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {statementLoading ? (
+                  <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Loading discount history…</TableCell></TableRow>
+                ) : statementError ? (
+                  <TableRow><TableCell colSpan={4} className="text-center py-8 text-destructive">Could not load discount history.</TableCell></TableRow>
+                ) : statement?.discountHistory?.length ? statement.discountHistory.map((entry, index) => (
+                  <TableRow
+                    key={`${entry.invoiceId}-${entry.discountCode}-${index}`}
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => setLocation(`/invoices/${entry.invoiceId}`)}
+                  >
+                    <TableCell><Badge variant="secondary">{entry.discountCode}</Badge></TableCell>
+                    <TableCell>{new Date(entry.discountDate).toLocaleDateString()}</TableCell>
+                    <TableCell className="font-medium text-primary">{entry.invoiceNumber}</TableCell>
+                    <TableCell>{entry.repairOrderNumber}</TableCell>
+                  </TableRow>
+                )) : (
+                  <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No discount codes found on non-void invoices.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>

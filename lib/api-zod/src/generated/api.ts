@@ -506,6 +506,16 @@ export const GetCustomerStatementResponse = zod.object({
   totalBilled: zod.number(),
   totalPaid: zod.number(),
   balance: zod.number(),
+  discountHistory: zod.array(
+    zod.object({
+      discountCode: zod.string(),
+      discountDate: zod.coerce.date(),
+      invoiceId: zod.number(),
+      invoiceNumber: zod.string(),
+      repairOrderId: zod.number(),
+      repairOrderNumber: zod.string(),
+    }),
+  ),
 });
 
 /**

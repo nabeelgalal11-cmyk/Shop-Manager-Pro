@@ -2915,12 +2915,41 @@ components:
           type: number
         balance:
           type: number
+        discountHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerDiscountHistoryEntry"
       required:
         - customer
         - invoices
         - totalBilled
         - totalPaid
         - balance
+        - discountHistory
+
+    CustomerDiscountHistoryEntry:
+      type: object
+      properties:
+        discountCode:
+          type: string
+        discountDate:
+          type: string
+          format: date-time
+        invoiceId:
+          type: integer
+        invoiceNumber:
+          type: string
+        repairOrderId:
+          type: integer
+        repairOrderNumber:
+          type: string
+      required:
+        - discountCode
+        - discountDate
+        - invoiceId
+        - invoiceNumber
+        - repairOrderId
+        - repairOrderNumber
 
     Vehicle:
       type: object

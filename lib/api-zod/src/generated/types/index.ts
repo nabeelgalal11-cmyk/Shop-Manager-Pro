@@ -48,6 +48,7 @@ export * from "./createSupplierInput";
 export * from "./createVehicleInput";
 export * from "./currentUserResponse";
 export * from "./customer";
+export * from "./customerDiscountHistoryEntry";
 export * from "./customerListResponse";
 export * from "./customerPreferredChannel";
 export * from "./customerStatement";

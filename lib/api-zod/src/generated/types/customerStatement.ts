@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Customer } from "./customer";
+import type { CustomerDiscountHistoryEntry } from "./customerDiscountHistoryEntry";
 import type { Invoice } from "./invoice";
 
 export interface CustomerStatement {
@@ -14,4 +15,5 @@ export interface CustomerStatement {
   totalBilled: number;
   totalPaid: number;
   balance: number;
+  discountHistory: CustomerDiscountHistoryEntry[];
 }

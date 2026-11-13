@@ -291,12 +291,22 @@ export interface Invoice {
   updatedAt: string;
 }
 
+export interface CustomerDiscountHistoryEntry {
+  discountCode: string;
+  discountDate: string;
+  invoiceId: number;
+  invoiceNumber: string;
+  repairOrderId: number;
+  repairOrderNumber: string;
+}
+
 export interface CustomerStatement {
   customer: Customer;
   invoices: Invoice[];
   totalBilled: number;
   totalPaid: number;
   balance: number;
+  discountHistory: CustomerDiscountHistoryEntry[];
 }
 
 export interface CreateVehicleInput {

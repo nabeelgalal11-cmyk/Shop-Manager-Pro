@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { customersTable, vehiclesTable, invoicesTable, repairOrdersTable, customerCategoriesTable } from "@workspace/db";
-import { eq, ilike, or, sql, desc, inArray } from "drizzle-orm";
+import { customersTable, vehiclesTable, invoicesTable, invoiceItemsTable, repairOrdersTable, customerCategoriesTable } from "@workspace/db";
+import { and, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { requirePermission } from "../lib/auth.js";
 
 const router: Router = Router();
@@ -132,12 +132,31 @@ router.get("/:id/statement", async (req, res) => {
   const totalPaid = statementInvoices.reduce((sum, inv) => sum + Number(inv.amountPaid), 0);
   const balance = totalBilled - totalPaid;
   const [vehicleCount] = await db.select({ count: sql<number>`count(*)` }).from(vehiclesTable).where(eq(vehiclesTable.customerId, id));
+  const discountHistory = await db.select({
+    discountCode: invoiceItemsTable.discountCode,
+    discountDate: sql<Date>`coalesce(${invoicesTable.issuedAt}, ${invoicesTable.createdAt})`,
+    invoiceId: invoicesTable.id,
+    invoiceNumber: invoicesTable.invoiceNumber,
+    repairOrderId: repairOrdersTable.id,
+    repairOrderNumber: repairOrdersTable.orderNumber,
+  })
+    .from(invoiceItemsTable)
+    .innerJoin(invoicesTable, eq(invoicesTable.id, invoiceItemsTable.invoiceId))
+    .innerJoin(repairOrdersTable, eq(repairOrdersTable.id, invoicesTable.repairOrderId))
+    .where(and(
+      eq(repairOrdersTable.customerId, id),
+      ne(invoicesTable.status, "void"),
+      isNotNull(invoiceItemsTable.discountCode),
+      sql`btrim(${invoiceItemsTable.discountCode}) <> ''`,
+    ))
+    .orderBy(desc(sql`coalesce(${invoicesTable.issuedAt}, ${invoicesTable.createdAt})`), desc(invoicesTable.id), invoiceItemsTable.position);
   res.json({
     customer: { ...customer, vehicleCount: Number(vehicleCount.count), totalBilled, totalPaid },
     invoices: statementInvoices,
     totalBilled,
     totalPaid,
     balance,
+    discountHistory,
   });
 });
 
