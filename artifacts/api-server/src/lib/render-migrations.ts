@@ -94,6 +94,63 @@ const OPENING_STOCK_PREPARE_SQL = [
      ON owner_funding_entries (entry_date, id)`,
 ];
 
+const DECLINED_WORK_SQL = [
+  `DO $$ BEGIN
+     CREATE TYPE declined_work_status AS ENUM
+       ('open', 'deferred', 'completed_elsewhere', 'superseded', 'closed', 'carried_forward');
+   EXCEPTION WHEN duplicate_object THEN NULL;
+   END $$`,
+  `CREATE TABLE IF NOT EXISTS declined_work_recommendations (
+     id serial PRIMARY KEY,
+     source_approval_item_id integer NOT NULL REFERENCES estimate_approval_items(id) ON DELETE RESTRICT,
+     source_estimate_item_id integer NOT NULL REFERENCES estimate_items(id) ON DELETE RESTRICT,
+     source_revision_id integer NOT NULL REFERENCES estimate_revisions(id) ON DELETE RESTRICT,
+     source_repair_order_id integer NOT NULL REFERENCES repair_orders(id) ON DELETE RESTRICT,
+     customer_id integer NOT NULL REFERENCES customers(id) ON DELETE RESTRICT,
+     vehicle_id integer NOT NULL REFERENCES vehicles(id) ON DELETE RESTRICT,
+     description_snapshot text NOT NULL,
+     kind estimate_item_kind NOT NULL,
+     original_quantity numeric(14,3) NOT NULL,
+     original_unit_price numeric(14,2) NOT NULL,
+     original_quoted_amount numeric(14,2) NOT NULL,
+     original_mileage integer,
+     declined_at timestamptz NOT NULL,
+     priority text NOT NULL DEFAULT 'normal'
+       CHECK (priority IN ('low', 'normal', 'high', 'urgent')),
+     status declined_work_status NOT NULL DEFAULT 'open',
+     assigned_to_id integer REFERENCES employees(id) ON DELETE SET NULL,
+     next_follow_up_at timestamptz,
+     resolution_note text,
+     carried_to_repair_order_id integer REFERENCES repair_orders(id) ON DELETE RESTRICT,
+     carried_to_revision_id integer REFERENCES estimate_revisions(id) ON DELETE RESTRICT,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     updated_at timestamptz NOT NULL DEFAULT now(),
+     CONSTRAINT declined_work_quote_nonnegative CHECK
+       (original_quantity > 0 AND original_unit_price >= 0 AND original_quoted_amount >= 0),
+     CONSTRAINT declined_work_carry_pair_check CHECK
+       ((carried_to_repair_order_id IS NULL) = (carried_to_revision_id IS NULL))
+   )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS declined_work_source_approval_item_unique
+     ON declined_work_recommendations (source_approval_item_id)`,
+  `CREATE INDEX IF NOT EXISTS declined_work_customer_vehicle_status_idx
+     ON declined_work_recommendations (customer_id, vehicle_id, status)`,
+  `CREATE INDEX IF NOT EXISTS declined_work_status_followup_idx
+     ON declined_work_recommendations (status, next_follow_up_at)`,
+  `CREATE INDEX IF NOT EXISTS declined_work_owner_idx
+     ON declined_work_recommendations (assigned_to_id, status)`,
+  `CREATE TABLE IF NOT EXISTS declined_work_events (
+     id serial PRIMARY KEY,
+     recommendation_id integer NOT NULL REFERENCES declined_work_recommendations(id) ON DELETE RESTRICT,
+     actor_id integer REFERENCES employees(id) ON DELETE SET NULL,
+     event_type text NOT NULL CHECK (event_type IN
+       ('created', 'updated', 'deferred', 'reopened', 'completed_elsewhere', 'superseded', 'closed', 'carried_forward')),
+     payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+     occurred_at timestamptz NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS declined_work_events_recommendation_idx
+     ON declined_work_events (recommendation_id, occurred_at)`,
+];
+
 const OPENING_STOCK_NOT_NULL_CONSTRAINT = "stock_movements_effective_date_not_null_check";
 const OPENING_STOCK_BACKFILL_BATCH_SIZE = 100_000;
 const OPENING_STOCK_BACKFILL_YIELD_MS = 25;
@@ -286,6 +343,7 @@ export async function runRenderSchemaMigrations() {
           ...AUTH_STORAGE_SQL,
           ...OIL_CHANGE_REMINDER_SQL,
           ...OPENING_STOCK_PREPARE_SQL,
+          ...DECLINED_WORK_SQL,
         ]) {
           await client.query(statement);
         }

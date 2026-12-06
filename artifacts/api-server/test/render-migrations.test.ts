@@ -54,6 +54,30 @@ function psql(sql: string, database = databaseUrl) {
   return run("psql", [database, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", sql]);
 }
 
+const declinedWorkPrerequisiteFixtures = `
+  DO $$ BEGIN
+    CREATE TYPE estimate_item_kind AS ENUM ('part', 'labor', 'fee', 'discount');
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END $$;
+  CREATE TABLE IF NOT EXISTS customers (id serial PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS vehicles (
+    id serial PRIMARY KEY,
+    customer_id integer REFERENCES customers(id)
+  );
+  CREATE TABLE IF NOT EXISTS repair_orders (
+    id serial PRIMARY KEY,
+    customer_id integer REFERENCES customers(id),
+    vehicle_id integer REFERENCES vehicles(id),
+    created_by_id integer REFERENCES employees(id),
+    order_number text
+  );
+  CREATE TABLE IF NOT EXISTS estimate_revisions (
+    id serial PRIMARY KEY,
+    repair_order_id integer REFERENCES repair_orders(id)
+  );
+  CREATE TABLE IF NOT EXISTS estimate_approval_items (id serial PRIMARY KEY);
+`;
+
 function runAsync(command: string, args: string[], env = process.env) {
   return new Promise<string>((resolve, reject) => {
     const child = spawn(command, args, {
@@ -238,6 +262,7 @@ before(async () => {
       (11, 3, 2, 'purchase_received', 'existing positive-item history',
        '2026-08-02T10:00:00Z', 'keep positive-item movement');
   `);
+  psql(declinedWorkPrerequisiteFixtures);
 });
 
 after(() => {
@@ -328,10 +353,13 @@ test("Render startup migrations apply all declared SQL columns twice without cha
       SELECT count(*)
       FROM information_schema.tables
       WHERE table_schema = current_schema()
-        AND table_name IN ('auth_sessions', 'auth_login_attempts', 'discount_code_policies');
+        AND table_name IN (
+          'auth_sessions', 'auth_login_attempts', 'discount_code_policies',
+          'declined_work_recommendations', 'declined_work_events'
+        );
     `),
-    "3",
-    "Render startup creates the shared session, login-attempt, and discount-code policy tables",
+    "5",
+    "Render startup creates shared session, discount-code, and declined-work tables",
   );
 
   assert.equal(legacyDataSnapshot(), beforeMigration);
@@ -449,6 +477,7 @@ test("simultaneous Render startups serialize on the advisory lock and preserve e
       (11, 3, 2, 'purchase_received', 'existing positive-item history',
        '2026-08-02T10:00:00Z', 'keep positive-item movement');
   `, concurrencyDatabase);
+  psql(declinedWorkPrerequisiteFixtures, concurrencyDatabase);
   const beforeMigration = legacyDataSnapshot(concurrencyDatabase);
 
   const lockHolder = spawn(
@@ -685,6 +714,7 @@ test("a later startup resumes the effective-date backfill after a committed batc
       BEFORE UPDATE ON stock_movements
       FOR EACH ROW EXECUTE FUNCTION fail_late_movement_backfill();
   `, retryDatabaseUrl);
+  psql(declinedWorkPrerequisiteFixtures, retryDatabaseUrl);
 
   const historySnapshot = () => psql(`
     SELECT md5(string_agg(to_jsonb(row_data)::text, E'\\n' ORDER BY id))
@@ -813,6 +843,7 @@ test("the Render backfill completes on 100k synthetic inventory and 1M movement 
     ANALYZE inventory;
     ANALYZE stock_movements;
   `, scaleDatabaseUrl);
+  psql(declinedWorkPrerequisiteFixtures, scaleDatabaseUrl);
 
   const baselineStart = Date.now();
   const lookupPlan = psql(

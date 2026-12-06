@@ -5,6 +5,250 @@
  * ShopOS Auto Repair Management API
  * OpenAPI spec version: 0.1.0
  */
+export type DeclinedWorkItemKind =
+  (typeof DeclinedWorkItemKind)[keyof typeof DeclinedWorkItemKind];
+
+export const DeclinedWorkItemKind = {
+  part: "part",
+  labor: "labor",
+  fee: "fee",
+} as const;
+
+export type DeclinedWorkItemPriority =
+  (typeof DeclinedWorkItemPriority)[keyof typeof DeclinedWorkItemPriority];
+
+export const DeclinedWorkItemPriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+  urgent: "urgent",
+} as const;
+
+export type DeclinedWorkItemStatus =
+  (typeof DeclinedWorkItemStatus)[keyof typeof DeclinedWorkItemStatus];
+
+export const DeclinedWorkItemStatus = {
+  open: "open",
+  deferred: "deferred",
+  completed_elsewhere: "completed_elsewhere",
+  superseded: "superseded",
+  closed: "closed",
+  carried_forward: "carried_forward",
+} as const;
+
+export interface DeclinedWorkItem {
+  id: number;
+  sourceApprovalItemId: number;
+  sourceEstimateItemId: number;
+  sourceRevisionId: number;
+  sourceRepairOrderId: number;
+  customerId: number;
+  vehicleId: number;
+  description: string;
+  kind: DeclinedWorkItemKind;
+  originalQuantity: string;
+  originalUnitPrice: string;
+  originalQuotedAmount: string;
+  /** @nullable */
+  originalMileage?: number | null;
+  declinedAt: string;
+  priority: DeclinedWorkItemPriority;
+  status: DeclinedWorkItemStatus;
+  /** @nullable */
+  assignedToId: number | null;
+  /** @nullable */
+  assignedToName: string | null;
+  /** @nullable */
+  nextFollowUpAt: string | null;
+  /** @nullable */
+  resolutionNote: string | null;
+  /** @nullable */
+  carriedToRepairOrderId: number | null;
+  /** @nullable */
+  carriedToRevisionId: number | null;
+  customerName: string;
+  /** @nullable */
+  vehicleYear: number | null;
+  /** @nullable */
+  vehicleMake: string | null;
+  /** @nullable */
+  vehicleModel: string | null;
+  sourceOrderNumber: string;
+  sourceCreatedAt: string;
+}
+
+export interface DeclinedWorkList {
+  data: DeclinedWorkItem[];
+}
+
+export type DeclinedWorkUpdateStatus =
+  (typeof DeclinedWorkUpdateStatus)[keyof typeof DeclinedWorkUpdateStatus];
+
+export const DeclinedWorkUpdateStatus = {
+  open: "open",
+  deferred: "deferred",
+  completed_elsewhere: "completed_elsewhere",
+  superseded: "superseded",
+  closed: "closed",
+} as const;
+
+export type DeclinedWorkUpdatePriority =
+  (typeof DeclinedWorkUpdatePriority)[keyof typeof DeclinedWorkUpdatePriority];
+
+export const DeclinedWorkUpdatePriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+  urgent: "urgent",
+} as const;
+
+export interface DeclinedWorkUpdate {
+  status?: DeclinedWorkUpdateStatus;
+  priority?: DeclinedWorkUpdatePriority;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  assignedToId?: number | null;
+  /** @nullable */
+  nextFollowUpAt?: string | null;
+  /**
+   * @maxLength 1000
+   * @nullable
+   */
+  resolutionNote?: string | null;
+}
+
+export interface DeclinedWorkRepricedItem {
+  /** @minimum 1 */
+  recommendationId: number;
+  /** @exclusiveMinimum 0 */
+  quantity: number;
+  /** @minimum 0 */
+  unitPrice: number;
+}
+
+export interface DeclinedWorkCarryForwardInput {
+  /** @minimum 1 */
+  targetRepairOrderId: number;
+  /** @minItems 1 */
+  recommendationIds: number[];
+  /** @minItems 1 */
+  items: DeclinedWorkRepricedItem[];
+}
+
+export type EstimateRevisionKind =
+  (typeof EstimateRevisionKind)[keyof typeof EstimateRevisionKind];
+
+export const EstimateRevisionKind = {
+  estimate: "estimate",
+  supplement: "supplement",
+} as const;
+
+export type EstimateRevisionStatus =
+  (typeof EstimateRevisionStatus)[keyof typeof EstimateRevisionStatus];
+
+export const EstimateRevisionStatus = {
+  draft: "draft",
+  sent: "sent",
+  approved: "approved",
+  partially_approved: "partially_approved",
+  declined: "declined",
+  superseded: "superseded",
+} as const;
+
+export type EstimateRevisionCustomerSnapshot = { [key: string]: unknown };
+
+export type EstimateRevisionVehicleSnapshot = { [key: string]: unknown };
+
+export interface EstimateRevision {
+  readonly id: number;
+  readonly repairOrderId: number;
+  readonly revisionNo: number;
+  readonly kind: EstimateRevisionKind;
+  readonly status: EstimateRevisionStatus;
+  /** @nullable */
+  notes?: string | null;
+  readonly customerSnapshot: EstimateRevisionCustomerSnapshot;
+  readonly vehicleSnapshot: EstimateRevisionVehicleSnapshot;
+  readonly subtotal: string;
+  /**
+   * @minimum 0
+   * @maximum 10000
+   */
+  readonly taxRateBps: number;
+  readonly taxAmount: string;
+  readonly total: string;
+  /** @nullable */
+  readonly publicToken?: string | null;
+  /** @nullable */
+  readonly sentAt?: string | null;
+  readonly createdById: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export type EstimateItemKind =
+  (typeof EstimateItemKind)[keyof typeof EstimateItemKind];
+
+export const EstimateItemKind = {
+  part: "part",
+  labor: "labor",
+  fee: "fee",
+  discount: "discount",
+} as const;
+
+export interface EstimateItem {
+  readonly id: number;
+  readonly estimateRevisionId: number;
+  /** @minimum 1 */
+  position: number;
+  kind: EstimateItemKind;
+  description: string;
+  /**
+   * Optional code attached to a discount line.
+   * @maxLength 64
+   * @nullable
+   */
+  discountCode?: string | null;
+  /** @pattern ^\d+(\.\d{1,3})?$ */
+  quantity: string;
+  /** @pattern ^\d+(\.\d{1,2})?$ */
+  unitPrice: string;
+  /** For part items, the entered price already includes tax and is excluded from the tax calculation. */
+  priceIncludesTax?: boolean;
+  /** @nullable */
+  readonly unitCost?: string | null;
+  /** @nullable */
+  inventoryItemId?: number | null;
+  /** @nullable */
+  estimatedHours?: string | null;
+  /** @nullable */
+  warrantyMonths?: number | null;
+  /** @nullable */
+  warrantyMiles?: number | null;
+}
+
+export interface DeclinedWorkCarryForwardResult {
+  revision: EstimateRevision;
+  items: EstimateItem[];
+}
+
+export type DeclinedWorkHistoryDataItemPayload = { [key: string]: unknown };
+
+export type DeclinedWorkHistoryDataItem = {
+  id: number;
+  /** @nullable */
+  actorId: number | null;
+  eventType: string;
+  payload: DeclinedWorkHistoryDataItemPayload;
+  occurredAt: string;
+};
+
+export interface DeclinedWorkHistory {
+  data: DeclinedWorkHistoryDataItem[];
+}
+
 export interface InspectionPhotoInput {
   file: Blob;
 }
@@ -1712,47 +1956,6 @@ export interface RepairOrderIntakeUpdate {
   promisedAt?: string | null;
 }
 
-export type EstimateItemKind =
-  (typeof EstimateItemKind)[keyof typeof EstimateItemKind];
-
-export const EstimateItemKind = {
-  part: "part",
-  labor: "labor",
-  fee: "fee",
-  discount: "discount",
-} as const;
-
-export interface EstimateItem {
-  readonly id: number;
-  readonly estimateRevisionId: number;
-  /** @minimum 1 */
-  position: number;
-  kind: EstimateItemKind;
-  description: string;
-  /**
-   * Optional code attached to a discount line.
-   * @maxLength 64
-   * @nullable
-   */
-  discountCode?: string | null;
-  /** @pattern ^\d+(\.\d{1,3})?$ */
-  quantity: string;
-  /** @pattern ^\d+(\.\d{1,2})?$ */
-  unitPrice: string;
-  /** For part items, the entered price already includes tax and is excluded from the tax calculation. */
-  priceIncludesTax?: boolean;
-  /** @nullable */
-  readonly unitCost?: string | null;
-  /** @nullable */
-  inventoryItemId?: number | null;
-  /** @nullable */
-  estimatedHours?: string | null;
-  /** @nullable */
-  warrantyMonths?: number | null;
-  /** @nullable */
-  warrantyMiles?: number | null;
-}
-
 export type EstimateItemInputKind =
   (typeof EstimateItemInputKind)[keyof typeof EstimateItemInputKind];
 
@@ -1835,57 +2038,6 @@ export interface EstimateApproval {
   readonly decidedAt: string;
   readonly metadata: EstimateApprovalMetadata;
   readonly createdAt: string;
-}
-
-export type EstimateRevisionKind =
-  (typeof EstimateRevisionKind)[keyof typeof EstimateRevisionKind];
-
-export const EstimateRevisionKind = {
-  estimate: "estimate",
-  supplement: "supplement",
-} as const;
-
-export type EstimateRevisionStatus =
-  (typeof EstimateRevisionStatus)[keyof typeof EstimateRevisionStatus];
-
-export const EstimateRevisionStatus = {
-  draft: "draft",
-  sent: "sent",
-  approved: "approved",
-  partially_approved: "partially_approved",
-  declined: "declined",
-  superseded: "superseded",
-} as const;
-
-export type EstimateRevisionCustomerSnapshot = { [key: string]: unknown };
-
-export type EstimateRevisionVehicleSnapshot = { [key: string]: unknown };
-
-export interface EstimateRevision {
-  readonly id: number;
-  readonly repairOrderId: number;
-  readonly revisionNo: number;
-  readonly kind: EstimateRevisionKind;
-  readonly status: EstimateRevisionStatus;
-  /** @nullable */
-  notes?: string | null;
-  readonly customerSnapshot: EstimateRevisionCustomerSnapshot;
-  readonly vehicleSnapshot: EstimateRevisionVehicleSnapshot;
-  readonly subtotal: string;
-  /**
-   * @minimum 0
-   * @maximum 10000
-   */
-  readonly taxRateBps: number;
-  readonly taxAmount: string;
-  readonly total: string;
-  /** @nullable */
-  readonly publicToken?: string | null;
-  /** @nullable */
-  readonly sentAt?: string | null;
-  readonly createdById: number;
-  readonly createdAt: string;
-  readonly updatedAt: string;
 }
 
 export type EstimateRevisionEmailResult = EstimateRevision & {
@@ -2455,6 +2607,55 @@ export const GetRepairOrdersStatus = {
   completed: "completed",
   delivered: "delivered",
   cancelled: "cancelled",
+} as const;
+
+export type ListDeclinedWorkRecommendationsParams = {
+  /**
+   * @minimum 1
+   */
+  customerId?: number;
+  /**
+   * @minimum 1
+   */
+  vehicleId?: number;
+  status?: ListDeclinedWorkRecommendationsStatus;
+  priority?: ListDeclinedWorkRecommendationsPriority;
+  /**
+   * @minimum 1
+   */
+  assignedToId?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   */
+  offset?: number;
+};
+
+export type ListDeclinedWorkRecommendationsStatus =
+  (typeof ListDeclinedWorkRecommendationsStatus)[keyof typeof ListDeclinedWorkRecommendationsStatus];
+
+export const ListDeclinedWorkRecommendationsStatus = {
+  active: "active",
+  open: "open",
+  deferred: "deferred",
+  completed_elsewhere: "completed_elsewhere",
+  superseded: "superseded",
+  closed: "closed",
+  carried_forward: "carried_forward",
+} as const;
+
+export type ListDeclinedWorkRecommendationsPriority =
+  (typeof ListDeclinedWorkRecommendationsPriority)[keyof typeof ListDeclinedWorkRecommendationsPriority];
+
+export const ListDeclinedWorkRecommendationsPriority = {
+  low: "low",
+  normal: "normal",
+  high: "high",
+  urgent: "urgent",
 } as const;
 
 export type GetRepairOrderProfitabilityReportParams = {

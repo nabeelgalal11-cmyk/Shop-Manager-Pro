@@ -2048,6 +2048,192 @@ export const DeleteRepairOrderParams = zod.object({
 });
 
 /**
+ * @summary List vehicle-linked declined-work recommendations
+ */
+
+export const listDeclinedWorkRecommendationsQueryLimitDefault = 50;
+export const listDeclinedWorkRecommendationsQueryLimitMax = 100;
+
+export const listDeclinedWorkRecommendationsQueryOffsetDefault = 0;
+export const listDeclinedWorkRecommendationsQueryOffsetMin = 0;
+
+export const ListDeclinedWorkRecommendationsQueryParams = zod.object({
+  customerId: zod.coerce.number().min(1).optional(),
+  vehicleId: zod.coerce.number().min(1).optional(),
+  status: zod
+    .enum([
+      "active",
+      "open",
+      "deferred",
+      "completed_elsewhere",
+      "superseded",
+      "closed",
+      "carried_forward",
+    ])
+    .optional(),
+  priority: zod.enum(["low", "normal", "high", "urgent"]).optional(),
+  assignedToId: zod.coerce.number().min(1).optional(),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listDeclinedWorkRecommendationsQueryLimitMax)
+    .default(listDeclinedWorkRecommendationsQueryLimitDefault),
+  offset: zod.coerce
+    .number()
+    .min(listDeclinedWorkRecommendationsQueryOffsetMin)
+    .default(listDeclinedWorkRecommendationsQueryOffsetDefault),
+});
+
+export const ListDeclinedWorkRecommendationsResponse = zod.object({
+  data: zod.array(
+    zod.object({
+      id: zod.number(),
+      sourceApprovalItemId: zod.number(),
+      sourceEstimateItemId: zod.number(),
+      sourceRevisionId: zod.number(),
+      sourceRepairOrderId: zod.number(),
+      customerId: zod.number(),
+      vehicleId: zod.number(),
+      description: zod.string(),
+      kind: zod.enum(["part", "labor", "fee"]),
+      originalQuantity: zod.string(),
+      originalUnitPrice: zod.string(),
+      originalQuotedAmount: zod.string(),
+      originalMileage: zod.number().nullish(),
+      declinedAt: zod.coerce.date(),
+      priority: zod.enum(["low", "normal", "high", "urgent"]),
+      status: zod.enum([
+        "open",
+        "deferred",
+        "completed_elsewhere",
+        "superseded",
+        "closed",
+        "carried_forward",
+      ]),
+      assignedToId: zod.number().nullable(),
+      assignedToName: zod.string().nullable(),
+      nextFollowUpAt: zod.coerce.date().nullable(),
+      resolutionNote: zod.string().nullable(),
+      carriedToRepairOrderId: zod.number().nullable(),
+      carriedToRevisionId: zod.number().nullable(),
+      customerName: zod.string(),
+      vehicleYear: zod.number().nullable(),
+      vehicleMake: zod.string().nullable(),
+      vehicleModel: zod.string().nullable(),
+      sourceOrderNumber: zod.string(),
+      sourceCreatedAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Create a repriced draft revision from selected open recommendations
+ */
+
+export const carryForwardDeclinedWorkBodyItemsItemQuantityExclusiveMin = 0;
+
+export const carryForwardDeclinedWorkBodyItemsItemUnitPriceMin = 0;
+
+export const CarryForwardDeclinedWorkBody = zod.object({
+  targetRepairOrderId: zod.number().min(1),
+  recommendationIds: zod.array(zod.number().min(1)).min(1),
+  items: zod
+    .array(
+      zod.object({
+        recommendationId: zod.number().min(1),
+        quantity: zod
+          .number()
+          .gt(carryForwardDeclinedWorkBodyItemsItemQuantityExclusiveMin),
+        unitPrice: zod
+          .number()
+          .min(carryForwardDeclinedWorkBodyItemsItemUnitPriceMin),
+      }),
+    )
+    .min(1),
+});
+
+/**
+ * @summary Assign, prioritize, defer or resolve a recommendation
+ */
+
+export const UpdateDeclinedWorkRecommendationParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const updateDeclinedWorkRecommendationBodyResolutionNoteMax = 1000;
+
+export const UpdateDeclinedWorkRecommendationBody = zod.object({
+  status: zod
+    .enum(["open", "deferred", "completed_elsewhere", "superseded", "closed"])
+    .optional(),
+  priority: zod.enum(["low", "normal", "high", "urgent"]).optional(),
+  assignedToId: zod.number().min(1).nullish(),
+  nextFollowUpAt: zod.coerce.date().nullish(),
+  resolutionNote: zod
+    .string()
+    .max(updateDeclinedWorkRecommendationBodyResolutionNoteMax)
+    .nullish(),
+});
+
+export const UpdateDeclinedWorkRecommendationResponse = zod.object({
+  id: zod.number(),
+  sourceApprovalItemId: zod.number(),
+  sourceEstimateItemId: zod.number(),
+  sourceRevisionId: zod.number(),
+  sourceRepairOrderId: zod.number(),
+  customerId: zod.number(),
+  vehicleId: zod.number(),
+  description: zod.string(),
+  kind: zod.enum(["part", "labor", "fee"]),
+  originalQuantity: zod.string(),
+  originalUnitPrice: zod.string(),
+  originalQuotedAmount: zod.string(),
+  originalMileage: zod.number().nullish(),
+  declinedAt: zod.coerce.date(),
+  priority: zod.enum(["low", "normal", "high", "urgent"]),
+  status: zod.enum([
+    "open",
+    "deferred",
+    "completed_elsewhere",
+    "superseded",
+    "closed",
+    "carried_forward",
+  ]),
+  assignedToId: zod.number().nullable(),
+  assignedToName: zod.string().nullable(),
+  nextFollowUpAt: zod.coerce.date().nullable(),
+  resolutionNote: zod.string().nullable(),
+  carriedToRepairOrderId: zod.number().nullable(),
+  carriedToRevisionId: zod.number().nullable(),
+  customerName: zod.string(),
+  vehicleYear: zod.number().nullable(),
+  vehicleMake: zod.string().nullable(),
+  vehicleModel: zod.string().nullable(),
+  sourceOrderNumber: zod.string(),
+  sourceCreatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Read the audit trail for one recommendation
+ */
+
+export const GetDeclinedWorkRecommendationHistoryParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const GetDeclinedWorkRecommendationHistoryResponse = zod.object({
+  data: zod.array(
+    zod.object({
+      id: zod.number(),
+      actorId: zod.number().nullable(),
+      eventType: zod.string(),
+      payload: zod.record(zod.string(), zod.unknown()),
+      occurredAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
  * @summary Edit repair-order intake fields with optimistic concurrency
  */
 export const UpdateRepairOrderIntakeParams = zod.object({

@@ -10,6 +10,7 @@ import {
   estimateApprovalsTable, estimateItemsTable, estimateRevisionsTable, discountCodePoliciesTable,
   idempotencyKeysTable, inventoryTable, invoiceItemsTable, invoicesTable, paymentsTable, repairOrderEventsTable, repairOrdersTable,
   repairOrderWorkItemsTable, stockMovementsTable, vehiclesTable,
+  declinedWorkEventsTable, declinedWorkRecommendationsTable,
   calculateInvoiceTotals, canTransitionEstimateRevision, canTransitionRepairOrder,
   lineTotalCents,
 } from "@workspace/db";
@@ -435,7 +436,36 @@ export async function decideRevision(token: string, input: { signerName: string;
     const decision = !approved.size ? "declined" : declined.size ? "partially_approved" : "approved";
     const hash = createHash("sha256").update(JSON.stringify({ revisionId: revision.id, decision, signer: input.signerName, approved: [...approved].sort() })).digest("hex");
     const [approval] = await tx.insert(estimateApprovalsTable).values({ estimateRevisionId: revision.id, decision, signerName: input.signerName.trim(), signerEmail: input.signerEmail ?? null, documentHash: hash, requestIp: input.requestIp ?? null, requestUserAgent: input.requestUserAgent ?? null, decidedAt: new Date() }).returning();
-    await tx.insert(estimateApprovalItemsTable).values(items.map((item) => ({ approvalId: approval.id, estimateItemId: item.id, decision: (approved.has(item.id) ? "approved" : "declined") as "approved" | "declined" })));
+    const decidedItems = await tx.insert(estimateApprovalItemsTable).values(items.map((item) => ({ approvalId: approval.id, estimateItemId: item.id, decision: (approved.has(item.id) ? "approved" : "declined") as "approved" | "declined" }))).returning();
+    const declinedRows = items.filter((item) => declined.has(item.id) && item.kind !== "discount");
+    if (declinedRows.length) {
+      const approvalItemByEstimateItem = new Map(decidedItems.map((row) => [row.estimateItemId, row]));
+      const declinedAt = new Date();
+      const recommendations = await tx.insert(declinedWorkRecommendationsTable).values(declinedRows.map((item) => ({
+        sourceApprovalItemId: approvalItemByEstimateItem.get(item.id)!.id,
+        sourceEstimateItemId: item.id,
+        sourceRevisionId: revision.id,
+        sourceRepairOrderId: ro!.id,
+        customerId: ro!.customerId,
+        vehicleId: ro!.vehicleId,
+        descriptionSnapshot: item.description,
+        kind: item.kind,
+        originalQuantity: item.kind === "labor" ? item.estimatedHours ?? item.quantity : item.quantity,
+        originalUnitPrice: item.unitPrice,
+        originalQuotedAmount: money(lineTotalCents({ quantityMilli: milli(item.kind === "labor" ? item.estimatedHours ?? item.quantity : item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind })),
+        originalMileage: ro!.mileageOut ?? ro!.mileageIn ?? null,
+        declinedAt,
+        priority: ro!.priority,
+      }))).onConflictDoNothing().returning();
+      if (recommendations.length) {
+        await tx.insert(declinedWorkEventsTable).values(recommendations.map((row) => ({
+          recommendationId: row.id,
+          actorId: null,
+          eventType: "created",
+          payload: { sourceRevisionId: revision.id, sourceApprovalItemId: row.sourceApprovalItemId },
+        })));
+      }
+    }
     if (approved.size) {
       // Positions are aggregate-global, not revision-local.  This prevents a
       // supplement's position 1 from colliding with the original estimate.
@@ -466,6 +496,235 @@ export async function decideRevision(token: string, input: { signerName: string;
     await tx.update(repairOrdersTable).set({ status: nextStatus, version: ro.version + 1, updatedAt: new Date() }).where(eq(repairOrdersTable.id, ro.id));
     await event(tx, ro.id, revision.kind === "supplement" ? "supplement_decided" : "estimate_decided", null, { revisionId: revision.id, approvalId: approval.id, decision });
     return { revisionId: revision.id, approvalId: approval.id, decision };
+  });
+}
+
+export type DeclinedWorkStatus = "open" | "deferred" | "completed_elsewhere" | "superseded" | "closed" | "carried_forward";
+export type DeclinedWorkPriority = "low" | "normal" | "high" | "urgent";
+
+export async function listDeclinedWork(filters: {
+  customerId?: number; vehicleId?: number; status?: DeclinedWorkStatus | "active"; priority?: DeclinedWorkPriority;
+  assignedToId?: number; limit?: number; offset?: number; createdById?: number;
+}) {
+  const where = [
+    filters.customerId ? eq(declinedWorkRecommendationsTable.customerId, filters.customerId) : undefined,
+    filters.vehicleId ? eq(declinedWorkRecommendationsTable.vehicleId, filters.vehicleId) : undefined,
+    filters.status === "active"
+      ? inArray(declinedWorkRecommendationsTable.status, ["open", "deferred"])
+      : filters.status ? eq(declinedWorkRecommendationsTable.status, filters.status) : undefined,
+    filters.priority ? eq(declinedWorkRecommendationsTable.priority, filters.priority) : undefined,
+    filters.assignedToId ? eq(declinedWorkRecommendationsTable.assignedToId, filters.assignedToId) : undefined,
+    filters.createdById ? eq(repairOrdersTable.createdById, filters.createdById) : undefined,
+  ].filter(Boolean);
+  const rows = await db.select({
+    id: declinedWorkRecommendationsTable.id,
+    sourceApprovalItemId: declinedWorkRecommendationsTable.sourceApprovalItemId,
+    sourceEstimateItemId: declinedWorkRecommendationsTable.sourceEstimateItemId,
+    sourceRevisionId: declinedWorkRecommendationsTable.sourceRevisionId,
+    sourceRepairOrderId: declinedWorkRecommendationsTable.sourceRepairOrderId,
+    customerId: declinedWorkRecommendationsTable.customerId,
+    vehicleId: declinedWorkRecommendationsTable.vehicleId,
+    description: declinedWorkRecommendationsTable.descriptionSnapshot,
+    kind: declinedWorkRecommendationsTable.kind,
+    originalQuantity: declinedWorkRecommendationsTable.originalQuantity,
+    originalUnitPrice: declinedWorkRecommendationsTable.originalUnitPrice,
+    originalQuotedAmount: declinedWorkRecommendationsTable.originalQuotedAmount,
+    originalMileage: declinedWorkRecommendationsTable.originalMileage,
+    declinedAt: declinedWorkRecommendationsTable.declinedAt,
+    priority: declinedWorkRecommendationsTable.priority,
+    status: declinedWorkRecommendationsTable.status,
+    assignedToId: declinedWorkRecommendationsTable.assignedToId,
+    assignedToName: sql<string | null>`${employeesTable.firstName} || ' ' || ${employeesTable.lastName}`,
+    nextFollowUpAt: declinedWorkRecommendationsTable.nextFollowUpAt,
+    resolutionNote: declinedWorkRecommendationsTable.resolutionNote,
+    carriedToRepairOrderId: declinedWorkRecommendationsTable.carriedToRepairOrderId,
+    carriedToRevisionId: declinedWorkRecommendationsTable.carriedToRevisionId,
+    customerName: sql<string>`${customersTable.firstName} || ' ' || ${customersTable.lastName}`,
+    vehicleYear: vehiclesTable.year,
+    vehicleMake: vehiclesTable.make,
+    vehicleModel: vehiclesTable.model,
+    sourceOrderNumber: repairOrdersTable.orderNumber,
+    sourceCreatedAt: estimateRevisionsTable.createdAt,
+  }).from(declinedWorkRecommendationsTable)
+    .innerJoin(repairOrdersTable, eq(repairOrdersTable.id, declinedWorkRecommendationsTable.sourceRepairOrderId))
+    .innerJoin(customersTable, eq(customersTable.id, declinedWorkRecommendationsTable.customerId))
+    .innerJoin(vehiclesTable, eq(vehiclesTable.id, declinedWorkRecommendationsTable.vehicleId))
+    .innerJoin(estimateRevisionsTable, eq(estimateRevisionsTable.id, declinedWorkRecommendationsTable.sourceRevisionId))
+    .leftJoin(employeesTable, eq(employeesTable.id, declinedWorkRecommendationsTable.assignedToId))
+    .where(where.length ? and(...where as any[]) : undefined)
+    .orderBy(asc(declinedWorkRecommendationsTable.nextFollowUpAt), desc(declinedWorkRecommendationsTable.declinedAt))
+    .limit(Math.min(100, Math.max(1, filters.limit ?? 50)))
+    .offset(Math.max(0, filters.offset ?? 0));
+  return rows;
+}
+
+export async function getDeclinedWorkHistory(recommendationId: number) {
+  return db.select({
+    id: declinedWorkEventsTable.id,
+    actorId: declinedWorkEventsTable.actorId,
+    eventType: declinedWorkEventsTable.eventType,
+    payload: declinedWorkEventsTable.payload,
+    occurredAt: declinedWorkEventsTable.occurredAt,
+  }).from(declinedWorkEventsTable)
+    .where(eq(declinedWorkEventsTable.recommendationId, recommendationId))
+    .orderBy(desc(declinedWorkEventsTable.occurredAt));
+}
+
+export async function updateDeclinedWork(recommendationId: number, input: {
+  status?: Exclude<DeclinedWorkStatus, "carried_forward">;
+  priority?: DeclinedWorkPriority;
+  assignedToId?: number | null;
+  nextFollowUpAt?: Date | string | null;
+  resolutionNote?: string | null;
+}, actorId: number) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(declinedWorkRecommendationsTable)
+      .where(eq(declinedWorkRecommendationsTable.id, recommendationId)).for("update");
+    if (!row) throw new WorkflowError("Recommendation not found", 404);
+    if (row.status === "carried_forward") throw new WorkflowError("A carried-forward recommendation cannot be edited", 409);
+    const status = input.status ?? row.status;
+    if (status === "deferred" && input.nextFollowUpAt === undefined && !row.nextFollowUpAt) {
+      throw new WorkflowError("Set a follow-up date before deferring this recommendation");
+    }
+    const nextFollowUpAt = input.nextFollowUpAt === undefined ? row.nextFollowUpAt : timestamp(input.nextFollowUpAt, "follow-up date") ?? null;
+    const resolutionNote = input.resolutionNote === undefined ? row.resolutionNote : input.resolutionNote?.trim() || null;
+    if (["completed_elsewhere", "superseded", "closed"].includes(status) && !resolutionNote) {
+      throw new WorkflowError("Add a note explaining how this recommendation was resolved");
+    }
+    const patch = {
+      status,
+      priority: input.priority ?? row.priority,
+      assignedToId: input.assignedToId === undefined ? row.assignedToId : input.assignedToId,
+      nextFollowUpAt,
+      resolutionNote: status === "open" || status === "deferred" ? null : resolutionNote,
+      updatedAt: new Date(),
+    };
+    const [updated] = await tx.update(declinedWorkRecommendationsTable).set(patch)
+      .where(eq(declinedWorkRecommendationsTable.id, recommendationId)).returning();
+    const eventType = status !== row.status
+      ? status === "open" ? "reopened"
+        : status === "deferred" ? "deferred"
+          : status
+      : "updated";
+    await tx.insert(declinedWorkEventsTable).values({
+      recommendationId,
+      actorId,
+      eventType,
+      payload: { fromStatus: row.status, toStatus: status, priority: patch.priority, assignedToId: patch.assignedToId, nextFollowUpAt, resolutionNote },
+    });
+    return updated;
+  });
+}
+
+export async function carryForwardDeclinedWork(input: {
+  targetRepairOrderId: number;
+  recommendationIds: number[];
+  items: Array<{ recommendationId: number; quantity: string | number; unitPrice: string | number }>;
+}, actorId: number) {
+  if (!Number.isSafeInteger(input.targetRepairOrderId) || input.targetRepairOrderId <= 0 ||
+      !input.recommendationIds.length || new Set(input.recommendationIds).size !== input.recommendationIds.length) {
+    throw new WorkflowError("Choose a repair order and one or more unique recommendations");
+  }
+  if (input.items.length !== input.recommendationIds.length ||
+      input.items.some((item) => !input.recommendationIds.includes(item.recommendationId))) {
+    throw new WorkflowError("Repriced lines must match the selected recommendations");
+  }
+  return db.transaction(async (tx) => {
+    const [ro] = await tx.select().from(repairOrdersTable).where(eq(repairOrdersTable.id, input.targetRepairOrderId)).for("update");
+    if (!ro) throw new WorkflowError("Target repair order not found", 404);
+    if (ro.status === "completed" || ro.status === "cancelled") throw new WorkflowError("Choose an open repair order for the return visit", 409);
+    const recommendations = await tx.select().from(declinedWorkRecommendationsTable)
+      .where(inArray(declinedWorkRecommendationsTable.id, input.recommendationIds)).for("update");
+    if (recommendations.length !== input.recommendationIds.length) throw new WorkflowError("One or more recommendations were not found", 404);
+    if (recommendations.some((item) => item.status === "carried_forward" || ["completed_elsewhere", "superseded", "closed"].includes(item.status))) {
+      throw new WorkflowError("A selected recommendation is no longer available to carry forward", 409);
+    }
+    if (recommendations.some((item) => item.customerId !== ro.customerId || item.vehicleId !== ro.vehicleId)) {
+      throw new WorkflowError("Recommendations and the target repair order must belong to the same customer and vehicle", 422);
+    }
+    const itemsByRecommendation = new Map(input.items.map((item) => [item.recommendationId, item]));
+    const lines = recommendations.map((recommendation, index) => {
+      const repriced = itemsByRecommendation.get(recommendation.id)!;
+      const currentQuantity = repriced.quantity;
+      return {
+        recommendation,
+        position: index + 1,
+        kind: recommendation.kind,
+        description: recommendation.descriptionSnapshot,
+        quantity: quantity(milli(currentQuantity)),
+        unitPrice: money(cents(repriced.unitPrice)),
+      };
+    });
+    if (lines.some((item) => milli(item.quantity) <= 0n || cents(item.unitPrice) < 0n)) {
+      throw new WorkflowError("Enter a positive quantity and a valid non-negative current price");
+    }
+    const [[customer], [vehicle], [maxRevision], existingDrafts] = await Promise.all([
+      tx.select().from(customersTable).where(eq(customersTable.id, ro.customerId)),
+      tx.select().from(vehiclesTable).where(eq(vehiclesTable.id, ro.vehicleId)),
+      tx.select({ max: sql<number>`coalesce(max(${estimateRevisionsTable.revisionNo}), 0)::int` }).from(estimateRevisionsTable).where(eq(estimateRevisionsTable.repairOrderId, ro.id)),
+      tx.select({ id: estimateRevisionsTable.id }).from(estimateRevisionsTable)
+        .where(and(eq(estimateRevisionsTable.repairOrderId, ro.id), eq(estimateRevisionsTable.status, "draft"))),
+    ]);
+    if (!customer || !vehicle || vehicle.customerId !== customer.id) throw new WorkflowError("Repair order references an invalid customer or vehicle", 409);
+    const draftIds = existingDrafts.map((draft) => draft.id);
+    const existingItems = draftIds.length
+      ? await tx.select({ kind: estimateItemsTable.kind, description: estimateItemsTable.description }).from(estimateItemsTable).where(inArray(estimateItemsTable.estimateRevisionId, draftIds))
+      : [];
+    const normalized = (value: string) => value.trim().toLocaleLowerCase("en-US").replace(/\s+/g, " ");
+    const seen = new Set(existingItems.map((item) => `${item.kind}:${normalized(item.description)}`));
+    for (const item of lines) {
+      const key = `${item.kind}:${normalized(item.description)}`;
+      if (seen.has(key)) throw new WorkflowError(`“${item.description}” is already in a draft for this repair order. Review it there instead of adding a duplicate.`, 409);
+      seen.add(key);
+    }
+    const taxRateBps = customer.taxExempt ? 0 : 850;
+    const [revision] = await tx.insert(estimateRevisionsTable).values({
+      repairOrderId: ro.id,
+      revisionNo: maxRevision.max + 1,
+      kind: "estimate",
+      taxRateBps,
+      customerSnapshot: snapshot(customer, vehicle).customer,
+      vehicleSnapshot: snapshot(customer, vehicle).vehicle,
+      createdById: actorId,
+    }).returning();
+    const totals = calculateInvoiceTotals(lines.map((item) => ({
+      quantityMilli: milli(item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind, taxable: true,
+    })), BigInt(taxRateBps), customer.taxExempt === true);
+    const [savedRevision] = await tx.update(estimateRevisionsTable).set({
+      subtotal: money(totals.subtotalCents), taxAmount: money(totals.taxCents), total: money(totals.totalCents),
+      updatedAt: new Date(),
+    }).where(eq(estimateRevisionsTable.id, revision.id)).returning();
+    const savedItems = await tx.insert(estimateItemsTable).values(lines.map((item) => ({
+      estimateRevisionId: revision.id, position: item.position, kind: item.kind,
+      description: item.description, quantity: item.kind === "labor" ? "1.000" : item.quantity, unitPrice: item.unitPrice,
+      unitCost: null, inventoryItemId: null, estimatedHours: item.kind === "labor" ? item.quantity : null,
+    }))).returning();
+    for (const [index, item] of lines.entries()) {
+      const recommendation = item.recommendation;
+      await tx.update(declinedWorkRecommendationsTable).set({
+        status: "carried_forward", carriedToRepairOrderId: ro.id, carriedToRevisionId: revision.id, updatedAt: new Date(),
+      }).where(eq(declinedWorkRecommendationsTable.id, recommendation.id));
+      await tx.insert(declinedWorkEventsTable).values({
+        recommendationId: recommendation.id,
+        actorId,
+        eventType: "carried_forward",
+        payload: {
+          sourceEstimateItemId: recommendation.sourceEstimateItemId,
+          targetRepairOrderId: ro.id,
+          targetRevisionId: revision.id,
+          targetEstimateItemId: savedItems[index]?.id,
+          priorUnitPrice: recommendation.originalUnitPrice,
+          currentUnitPrice: item.unitPrice,
+          priorQuantity: recommendation.originalQuantity,
+          currentQuantity: item.quantity,
+        },
+      });
+    }
+    await event(tx, ro.id, "estimate_created", actorId, {
+      revisionId: revision.id,
+      carriedRecommendationIds: recommendations.map((item) => item.id),
+    });
+    return { revision: savedRevision, items: savedItems };
   });
 }
 

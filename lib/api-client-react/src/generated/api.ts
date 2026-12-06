@@ -42,6 +42,12 @@ import type {
   CustomerListResponse,
   CustomerStatement,
   DashboardSummary,
+  DeclinedWorkCarryForwardInput,
+  DeclinedWorkCarryForwardResult,
+  DeclinedWorkHistory,
+  DeclinedWorkItem,
+  DeclinedWorkList,
+  DeclinedWorkUpdate,
   DevelopmentBackupRestoreResult,
   DevelopmentBackupStatus,
   Employee,
@@ -92,6 +98,7 @@ import type {
   InventoryListResponse,
   Invoice,
   IssuedInvoiceResult,
+  ListDeclinedWorkRecommendationsParams,
   LoginInput,
   MobileLoginResponse,
   NotFoundErrorResponse,
@@ -4152,6 +4159,395 @@ export const useDeleteRepairOrder = <
 > => {
   return useMutation(getDeleteRepairOrderMutationOptions(options));
 };
+
+/**
+ * @summary List vehicle-linked declined-work recommendations
+ */
+export const getListDeclinedWorkRecommendationsUrl = (
+  params?: ListDeclinedWorkRecommendationsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/repair-orders/declined-work?${stringifiedParams}`
+    : `/api/repair-orders/declined-work`;
+};
+
+export const listDeclinedWorkRecommendations = async (
+  params?: ListDeclinedWorkRecommendationsParams,
+  options?: RequestInit,
+): Promise<DeclinedWorkList> => {
+  return customFetch<DeclinedWorkList>(
+    getListDeclinedWorkRecommendationsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListDeclinedWorkRecommendationsQueryKey = (
+  params?: ListDeclinedWorkRecommendationsParams,
+) => {
+  return [
+    `/api/repair-orders/declined-work`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListDeclinedWorkRecommendationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListDeclinedWorkRecommendationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListDeclinedWorkRecommendationsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>
+  > = ({ signal }) =>
+    listDeclinedWorkRecommendations(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDeclinedWorkRecommendationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>
+>;
+export type ListDeclinedWorkRecommendationsQueryError = ErrorType<void>;
+
+/**
+ * @summary List vehicle-linked declined-work recommendations
+ */
+
+export function useListDeclinedWorkRecommendations<
+  TData = Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListDeclinedWorkRecommendationsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDeclinedWorkRecommendations>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDeclinedWorkRecommendationsQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a repriced draft revision from selected open recommendations
+ */
+export const getCarryForwardDeclinedWorkUrl = () => {
+  return `/api/repair-orders/declined-work/carry-forward`;
+};
+
+export const carryForwardDeclinedWork = async (
+  declinedWorkCarryForwardInput: DeclinedWorkCarryForwardInput,
+  options?: RequestInit,
+): Promise<DeclinedWorkCarryForwardResult> => {
+  return customFetch<DeclinedWorkCarryForwardResult>(
+    getCarryForwardDeclinedWorkUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(declinedWorkCarryForwardInput),
+    },
+  );
+};
+
+export const getCarryForwardDeclinedWorkMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof carryForwardDeclinedWork>>,
+    TError,
+    { data: BodyType<DeclinedWorkCarryForwardInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof carryForwardDeclinedWork>>,
+  TError,
+  { data: BodyType<DeclinedWorkCarryForwardInput> },
+  TContext
+> => {
+  const mutationKey = ["carryForwardDeclinedWork"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof carryForwardDeclinedWork>>,
+    { data: BodyType<DeclinedWorkCarryForwardInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return carryForwardDeclinedWork(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CarryForwardDeclinedWorkMutationResult = NonNullable<
+  Awaited<ReturnType<typeof carryForwardDeclinedWork>>
+>;
+export type CarryForwardDeclinedWorkMutationBody =
+  BodyType<DeclinedWorkCarryForwardInput>;
+export type CarryForwardDeclinedWorkMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a repriced draft revision from selected open recommendations
+ */
+export const useCarryForwardDeclinedWork = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof carryForwardDeclinedWork>>,
+    TError,
+    { data: BodyType<DeclinedWorkCarryForwardInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof carryForwardDeclinedWork>>,
+  TError,
+  { data: BodyType<DeclinedWorkCarryForwardInput> },
+  TContext
+> => {
+  return useMutation(getCarryForwardDeclinedWorkMutationOptions(options));
+};
+
+/**
+ * @summary Assign, prioritize, defer or resolve a recommendation
+ */
+export const getUpdateDeclinedWorkRecommendationUrl = (id: number) => {
+  return `/api/repair-orders/declined-work/${id}`;
+};
+
+export const updateDeclinedWorkRecommendation = async (
+  id: number,
+  declinedWorkUpdate: DeclinedWorkUpdate,
+  options?: RequestInit,
+): Promise<DeclinedWorkItem> => {
+  return customFetch<DeclinedWorkItem>(
+    getUpdateDeclinedWorkRecommendationUrl(id),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(declinedWorkUpdate),
+    },
+  );
+};
+
+export const getUpdateDeclinedWorkRecommendationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDeclinedWorkRecommendation>>,
+    TError,
+    { id: number; data: BodyType<DeclinedWorkUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDeclinedWorkRecommendation>>,
+  TError,
+  { id: number; data: BodyType<DeclinedWorkUpdate> },
+  TContext
+> => {
+  const mutationKey = ["updateDeclinedWorkRecommendation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDeclinedWorkRecommendation>>,
+    { id: number; data: BodyType<DeclinedWorkUpdate> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateDeclinedWorkRecommendation(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDeclinedWorkRecommendationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDeclinedWorkRecommendation>>
+>;
+export type UpdateDeclinedWorkRecommendationMutationBody =
+  BodyType<DeclinedWorkUpdate>;
+export type UpdateDeclinedWorkRecommendationMutationError = ErrorType<void>;
+
+/**
+ * @summary Assign, prioritize, defer or resolve a recommendation
+ */
+export const useUpdateDeclinedWorkRecommendation = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDeclinedWorkRecommendation>>,
+    TError,
+    { id: number; data: BodyType<DeclinedWorkUpdate> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateDeclinedWorkRecommendation>>,
+  TError,
+  { id: number; data: BodyType<DeclinedWorkUpdate> },
+  TContext
+> => {
+  return useMutation(
+    getUpdateDeclinedWorkRecommendationMutationOptions(options),
+  );
+};
+
+/**
+ * @summary Read the audit trail for one recommendation
+ */
+export const getGetDeclinedWorkRecommendationHistoryUrl = (id: number) => {
+  return `/api/repair-orders/declined-work/${id}/history`;
+};
+
+export const getDeclinedWorkRecommendationHistory = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeclinedWorkHistory> => {
+  return customFetch<DeclinedWorkHistory>(
+    getGetDeclinedWorkRecommendationHistoryUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetDeclinedWorkRecommendationHistoryQueryKey = (id: number) => {
+  return [`/api/repair-orders/declined-work/${id}/history`] as const;
+};
+
+export const getGetDeclinedWorkRecommendationHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetDeclinedWorkRecommendationHistoryQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>
+  > = ({ signal }) =>
+    getDeclinedWorkRecommendationHistory(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDeclinedWorkRecommendationHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>
+>;
+export type GetDeclinedWorkRecommendationHistoryQueryError = ErrorType<void>;
+
+/**
+ * @summary Read the audit trail for one recommendation
+ */
+
+export function useGetDeclinedWorkRecommendationHistory<
+  TData = Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDeclinedWorkRecommendationHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDeclinedWorkRecommendationHistoryQueryOptions(
+    id,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Edit repair-order intake fields with optimistic concurrency

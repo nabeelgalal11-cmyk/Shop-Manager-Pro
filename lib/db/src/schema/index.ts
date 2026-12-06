@@ -12,6 +12,7 @@ export * from "./estimate_items";
 export * from "./discount_code_policies";
 export * from "./estimate_approvals";
 export * from "./estimate_approval_items";
+export * from "./declined_work_recommendations";
 export * from "./repair_order_work_items";
 export * from "./invoices";
 export * from "./line_items";

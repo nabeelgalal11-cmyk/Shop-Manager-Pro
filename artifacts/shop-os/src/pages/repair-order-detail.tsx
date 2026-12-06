@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Printer, Trash2, Plus, Save, FileText, Receipt, CreditCard, ExternalLink, CheckCircle2, XCircle } from "lucide-react";
+import { ArrowLeft, Printer, Trash2, Plus, Save, FileText, Receipt, CreditCard, ExternalLink, CheckCircle2, XCircle, RotateCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -258,6 +258,9 @@ export default function RepairOrderDetail() {
                   <Plus className="h-4 w-4 mr-1.5" /> New Estimate
                 </Button>}
               </div>
+              <Button size="sm" variant="outline" onClick={() => setLocation(`/declined-work?customerId=${repairOrder.customerId}&vehicleId=${repairOrder.vehicleId}&targetRepairOrderId=${repairOrder.id}`)}>
+                <RotateCcw className="h-4 w-4 mr-1.5" /> Carry declined work
+              </Button>
             </CardHeader>
             <CardContent className="pt-5 space-y-5">
               {revisions.length > 0 ? (

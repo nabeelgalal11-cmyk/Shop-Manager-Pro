@@ -26,6 +26,7 @@ import RepairOrders from "@/pages/repair-orders";
 import RepairOrdersNew from "@/pages/repair-orders-new";
 import RepairOrdersBoard from "@/pages/repair-orders-board";
 import RepairOrderDetail from "@/pages/repair-order-detail";
+import DeclinedWork from "@/pages/declined-work";
 import Inventory from "@/pages/inventory";
 import InventoryDetail from "@/pages/inventory-detail";
 import InventoryNew from "@/pages/inventory-new";
@@ -165,6 +166,7 @@ function Router() {
         <Route path="/repair-orders" component={RepairOrders} />
         <Route path="/repair-orders/board" component={RepairOrdersBoard} />
         <Route path="/repair-orders/new" component={RepairOrdersNew} />
+        <Route path="/declined-work" component={DeclinedWork} />
         <Route path="/repair-orders/:id" component={RepairOrderDetail} />
 
         <Route path="/inventory" component={Inventory} />

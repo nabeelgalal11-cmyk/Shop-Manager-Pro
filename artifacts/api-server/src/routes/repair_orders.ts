@@ -1,11 +1,12 @@
 import { Router, type IRouter } from "express";
-import { db, estimateRevisionsTable, repairOrdersTable } from "@workspace/db";
+import { db, declinedWorkRecommendationsTable, estimateRevisionsTable, repairOrdersTable } from "@workspace/db";
 import { and, desc, eq } from "drizzle-orm";
 import { getUser, requirePermission } from "../lib/auth.js";
 import {
   WorkflowError, completeRepairOrder, createFinalInvoice, createRepairOrder,
   createRevision, getRepairOrderWorkflow, performWorkItem, cancelRepairOrder,
   replaceDraftItems, resendRevision, sendRevision, updateIntake,
+  carryForwardDeclinedWork, getDeclinedWorkHistory, listDeclinedWork, updateDeclinedWork,
 } from "../lib/repair-workflow.js";
 
 const router: IRouter = Router();
@@ -42,6 +43,23 @@ async function requireCommercialRevisionAccess(req: any, revisionId: number) {
   return revision;
 }
 
+function requireAdvisorOrManager(req: any) {
+  const user = getUser(req);
+  if (!user || !user.roles.some((role) => ["admin", "manager", "advisor"].includes(role))) {
+    throw new WorkflowError("Only advisors or managers may manage declined-work recommendations", 403);
+  }
+  return user;
+}
+async function requireRecommendationAccess(req: any, recommendationId: number) {
+  const user = requireAdvisorOrManager(req);
+  const [row] = await db.select({ sourceRepairOrderId: declinedWorkRecommendationsTable.sourceRepairOrderId })
+    .from(declinedWorkRecommendationsTable)
+    .where(eq(declinedWorkRecommendationsTable.id, recommendationId));
+  if (!row) throw new WorkflowError("Recommendation not found", 404);
+  await requireCommercialRoAccess(req, row.sourceRepairOrderId);
+  return user;
+}
+
 router.get("/", requirePermission("repair_orders", "view"), async (req, res): Promise<void> => {
   const status = typeof req.query.status === "string" ? req.query.status : undefined;
   const assignedTo = Number(req.query.assignedTo);
@@ -57,6 +75,84 @@ router.get("/", requirePermission("repair_orders", "view"), async (req, res): Pr
     .limit(limit)
     .offset((page - 1) * limit);
   res.json(orders);
+});
+router.get("/declined-work", requirePermission("estimates", "view"), async (req, res): Promise<void> => {
+  try {
+    const user = requireAdvisorOrManager(req);
+    const positive = (value: unknown, key: string): number | undefined => {
+      if (value === undefined) return undefined;
+      const n = Number(value);
+      if (!Number.isSafeInteger(n) || n <= 0) throw new WorkflowError(`Invalid ${key}`);
+      return n;
+    };
+    const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
+    const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !Number.isSafeInteger(offset) || offset < 0) {
+      throw new WorkflowError("Invalid page limit or offset");
+    }
+    const status = req.query.status;
+    const priority = req.query.priority;
+    if (status !== undefined && !["active", "open", "deferred", "completed_elsewhere", "superseded", "closed", "carried_forward"].includes(String(status))) {
+      throw new WorkflowError("Invalid recommendation status");
+    }
+    if (priority !== undefined && !["low", "normal", "high", "urgent"].includes(String(priority))) {
+      throw new WorkflowError("Invalid recommendation priority");
+    }
+    const rows = await listDeclinedWork({
+      customerId: positive(req.query.customerId, "customerId"),
+      vehicleId: positive(req.query.vehicleId, "vehicleId"),
+      assignedToId: positive(req.query.assignedToId, "assignedToId"),
+      status: status as any, priority: priority as any, limit, offset,
+      createdById: user.roles.includes("advisor") && !hasManagerOverride(req) ? user.id : undefined,
+    });
+    res.json({ data: rows });
+  } catch (error) { sendError(res, error); }
+});
+router.post("/declined-work/carry-forward", requirePermission("estimates", "create"), async (req, res): Promise<void> => {
+  try {
+    const user = requireAdvisorOrManager(req);
+    if (!Array.isArray(req.body?.recommendationIds) || !Array.isArray(req.body?.items)) {
+      throw new WorkflowError("Choose recommendations and review their current prices");
+    }
+    const targetRepairOrderId = id(req.body.targetRepairOrderId);
+    await requireCommercialRoAccess(req, targetRepairOrderId);
+    for (const recommendationId of req.body.recommendationIds) {
+      await requireRecommendationAccess(req, Number(recommendationId));
+    }
+    res.status(201).json(await carryForwardDeclinedWork({
+      targetRepairOrderId,
+      recommendationIds: req.body.recommendationIds.map(Number),
+      items: req.body.items,
+    }, user.id));
+  } catch (error) { sendError(res, error); }
+});
+router.patch("/declined-work/:id", requirePermission("estimates", "edit"), async (req, res): Promise<void> => {
+  try {
+    const user = await requireRecommendationAccess(req, id(req.params.id));
+    if (!hasManagerOverride(req) && req.body?.assignedToId !== undefined && req.body.assignedToId !== user.id && req.body.assignedToId !== null) {
+      throw new WorkflowError("Advisors may assign a recommendation only to themselves", 403);
+    }
+    if (req.body?.priority !== undefined && !["low", "normal", "high", "urgent"].includes(req.body.priority)) throw new WorkflowError("Invalid priority");
+    if (req.body?.status !== undefined && !["open", "deferred", "completed_elsewhere", "superseded", "closed"].includes(req.body.status)) throw new WorkflowError("Invalid recommendation status");
+    if (req.body?.assignedToId !== undefined && req.body.assignedToId !== null && (!Number.isSafeInteger(Number(req.body.assignedToId)) || Number(req.body.assignedToId) <= 0)) throw new WorkflowError("Invalid assignee");
+    if (req.body?.nextFollowUpAt !== undefined && req.body.nextFollowUpAt !== null &&
+        (typeof req.body.nextFollowUpAt !== "string" || Number.isNaN(new Date(req.body.nextFollowUpAt).getTime()))) throw new WorkflowError("Invalid follow-up date");
+    if (req.body?.resolutionNote !== undefined && req.body.resolutionNote !== null &&
+        (typeof req.body.resolutionNote !== "string" || req.body.resolutionNote.length > 1000)) throw new WorkflowError("Resolution note must be 1,000 characters or fewer");
+    res.json(await updateDeclinedWork(id(req.params.id), {
+      status: req.body.status,
+      priority: req.body.priority,
+      assignedToId: req.body.assignedToId === undefined ? undefined : req.body.assignedToId === null ? null : Number(req.body.assignedToId),
+      nextFollowUpAt: req.body.nextFollowUpAt,
+      resolutionNote: req.body.resolutionNote,
+    }, user.id));
+  } catch (error) { sendError(res, error); }
+});
+router.get("/declined-work/:id/history", requirePermission("estimates", "view"), async (req, res): Promise<void> => {
+  try {
+    await requireRecommendationAccess(req, id(req.params.id));
+    res.json({ data: await getDeclinedWorkHistory(id(req.params.id)) });
+  } catch (error) { sendError(res, error); }
 });
 router.post("/", requirePermission("repair_orders", "create"), async (req, res): Promise<void> => {
   try { res.status(201).json(await createRepairOrder(req.body, getUser(req)!.id)); } catch (error) { sendError(res, error); }

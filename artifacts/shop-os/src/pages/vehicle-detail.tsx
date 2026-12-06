@@ -156,6 +156,9 @@ export default function VehicleDetail() {
           </div>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setLocation(`/declined-work?customerId=${vehicle.customerId}&vehicleId=${id}`)}>
+            Declined work
+          </Button>
           <Button variant="outline" onClick={handlePrint}>
             <Printer className="h-4 w-4 mr-2" /> Print
           </Button>

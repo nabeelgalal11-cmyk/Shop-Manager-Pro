@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Car, FileText, FileSpreadsheet,
   Wrench, Package, ClipboardCheck, Calendar, CreditCard,
   UserCircle, Clock, Receipt, Bell, Search, BarChart2, BookOpen, Tags, CarFront, ShoppingCart, Settings2,
-  LogOut, Shield, KeyRound, Mail, Truck, AlertTriangle, Plus, Minus, HandCoins, Database,
+  LogOut, Shield, KeyRound, Mail, Truck, AlertTriangle, Plus, Minus, HandCoins, Database, RotateCcw,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem,
@@ -35,6 +35,7 @@ const navGroups: NavGroup[] = [
   { label: "Service", items: [
       { name: "Repair Orders", href: "/repair-orders", icon: Wrench, resource: "repair_orders" },
       { name: "Estimates", href: "/estimates", icon: FileText, resource: "estimates" },
+      { name: "Declined Work", href: "/declined-work", icon: RotateCcw, resource: "estimates" },
       { name: "Invoices", href: "/invoices", icon: FileSpreadsheet, resource: "invoices" },
       { name: "Appointments", href: "/appointments", icon: Calendar, resource: "appointments" },
       { name: "Inspections", href: "/inspections", icon: ClipboardCheck, resource: "inspections" },
