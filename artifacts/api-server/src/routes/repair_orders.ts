@@ -11,6 +11,14 @@ import {
 
 const router: IRouter = Router();
 const id = (raw: string | string[] | undefined) => Number(Array.isArray(raw) ? raw[0] : raw);
+const positiveId = (value: unknown, field: string) => {
+  if ((typeof value !== "number" && typeof value !== "string") || (typeof value === "string" && !/^[1-9]\d*$/.test(value))) {
+    throw new WorkflowError(`Invalid ${field}`);
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) throw new WorkflowError(`Invalid ${field}`);
+  return parsed;
+};
 const sendError = (res: any, error: unknown) => {
   if (error instanceof WorkflowError) { res.status(error.status).json({ error: error.message }); return; }
   throw error;
@@ -111,24 +119,39 @@ router.get("/declined-work", requirePermission("estimates", "view"), async (req,
 router.post("/declined-work/carry-forward", requirePermission("estimates", "create"), async (req, res): Promise<void> => {
   try {
     const user = requireAdvisorOrManager(req);
-    if (!Array.isArray(req.body?.recommendationIds) || !Array.isArray(req.body?.items)) {
+    if (!Array.isArray(req.body?.recommendationIds) || !req.body.recommendationIds.length ||
+        req.body.recommendationIds.length > 100 || !Array.isArray(req.body?.items)) {
       throw new WorkflowError("Choose recommendations and review their current prices");
     }
-    const targetRepairOrderId = id(req.body.targetRepairOrderId);
+    const targetRepairOrderId = positiveId(req.body.targetRepairOrderId, "repair order ID");
+    const recommendationIds = req.body.recommendationIds.map((value: unknown) => positiveId(value, "recommendation ID"));
+    if (new Set(recommendationIds).size !== recommendationIds.length ||
+        req.body.items.some((item: any) => !item || !Number.isSafeInteger(Number(item.recommendationId)) ||
+          Number(item.recommendationId) <= 0 || !Number.isFinite(Number(item.quantity)) ||
+          Number(item.quantity) <= 0 || !Number.isFinite(Number(item.unitPrice)) || Number(item.unitPrice) < 0 ||
+          (item.priceIncludesTax !== undefined && typeof item.priceIncludesTax !== "boolean"))) {
+      throw new WorkflowError("Each selected item needs one valid quantity and current unit price");
+    }
     await requireCommercialRoAccess(req, targetRepairOrderId);
-    for (const recommendationId of req.body.recommendationIds) {
-      await requireRecommendationAccess(req, Number(recommendationId));
+    for (const recommendationId of recommendationIds) {
+      await requireRecommendationAccess(req, recommendationId);
     }
     res.status(201).json(await carryForwardDeclinedWork({
       targetRepairOrderId,
-      recommendationIds: req.body.recommendationIds.map(Number),
-      items: req.body.items,
+      recommendationIds,
+      items: req.body.items.map((item: any) => ({
+        recommendationId: positiveId(item.recommendationId, "recommendation ID"),
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unitPrice),
+        priceIncludesTax: item.priceIncludesTax,
+      })),
     }, user.id));
   } catch (error) { sendError(res, error); }
 });
 router.patch("/declined-work/:id", requirePermission("estimates", "edit"), async (req, res): Promise<void> => {
   try {
-    const user = await requireRecommendationAccess(req, id(req.params.id));
+    const recommendationId = positiveId(req.params.id, "recommendation ID");
+    const user = await requireRecommendationAccess(req, recommendationId);
     if (!hasManagerOverride(req) && req.body?.assignedToId !== undefined && req.body.assignedToId !== user.id && req.body.assignedToId !== null) {
       throw new WorkflowError("Advisors may assign a recommendation only to themselves", 403);
     }
@@ -139,7 +162,7 @@ router.patch("/declined-work/:id", requirePermission("estimates", "edit"), async
         (typeof req.body.nextFollowUpAt !== "string" || Number.isNaN(new Date(req.body.nextFollowUpAt).getTime()))) throw new WorkflowError("Invalid follow-up date");
     if (req.body?.resolutionNote !== undefined && req.body.resolutionNote !== null &&
         (typeof req.body.resolutionNote !== "string" || req.body.resolutionNote.length > 1000)) throw new WorkflowError("Resolution note must be 1,000 characters or fewer");
-    res.json(await updateDeclinedWork(id(req.params.id), {
+    res.json(await updateDeclinedWork(recommendationId, {
       status: req.body.status,
       priority: req.body.priority,
       assignedToId: req.body.assignedToId === undefined ? undefined : req.body.assignedToId === null ? null : Number(req.body.assignedToId),
@@ -150,8 +173,9 @@ router.patch("/declined-work/:id", requirePermission("estimates", "edit"), async
 });
 router.get("/declined-work/:id/history", requirePermission("estimates", "view"), async (req, res): Promise<void> => {
   try {
-    await requireRecommendationAccess(req, id(req.params.id));
-    res.json({ data: await getDeclinedWorkHistory(id(req.params.id)) });
+    const recommendationId = positiveId(req.params.id, "recommendation ID");
+    await requireRecommendationAccess(req, recommendationId);
+    res.json({ data: await getDeclinedWorkHistory(recommendationId) });
   } catch (error) { sendError(res, error); }
 });
 router.post("/", requirePermission("repair_orders", "create"), async (req, res): Promise<void> => {

@@ -2856,7 +2856,7 @@ components:
   schemas:
     DeclinedWorkItem:
       type: object
-      required: [id, sourceApprovalItemId, sourceEstimateItemId, sourceRevisionId, sourceRepairOrderId, customerId, vehicleId, description, kind, originalQuantity, originalUnitPrice, originalQuotedAmount, declinedAt, priority, status, assignedToId, assignedToName, nextFollowUpAt, resolutionNote, carriedToRepairOrderId, carriedToRevisionId, customerName, vehicleYear, vehicleMake, vehicleModel, sourceOrderNumber, sourceCreatedAt]
+      required: [id, sourceApprovalItemId, sourceEstimateItemId, sourceRevisionId, sourceRepairOrderId, customerId, vehicleId, description, kind, originalQuantity, originalUnitPrice, originalQuotedAmount, priceIncludesTaxSnapshot, declinedAt, priority, status, assignedToId, assignedToName, nextFollowUpAt, resolutionNote, carriedToRepairOrderId, carriedToRevisionId, customerName, vehicleYear, vehicleMake, vehicleModel, sourceOrderNumber, sourceCreatedAt]
       properties:
         id: { type: integer }
         sourceApprovalItemId: { type: integer }
@@ -2870,6 +2870,7 @@ components:
         originalQuantity: { type: string }
         originalUnitPrice: { type: string }
         originalQuotedAmount: { type: string }
+        priceIncludesTaxSnapshot: { type: boolean }
         originalMileage: { type: [integer, "null"] }
         declinedAt: { type: string, format: date-time }
         priority: { type: string, enum: [low, normal, high, urgent] }
@@ -2916,6 +2917,7 @@ components:
         recommendationId: { type: integer, minimum: 1 }
         quantity: { type: number, exclusiveMinimum: 0 }
         unitPrice: { type: number, minimum: 0 }
+        priceIncludesTax: { type: boolean }
     DeclinedWorkCarryForwardResult:
       type: object
       required: [revision, items]

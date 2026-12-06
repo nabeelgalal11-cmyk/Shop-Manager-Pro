@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   getListDeclinedWorkRecommendationsQueryKey,
   useCarryForwardDeclinedWork,
+  useGetEmployees,
   useListDeclinedWorkRecommendations,
   useUpdateDeclinedWorkRecommendation,
   type DeclinedWorkItem,
@@ -13,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Loader2, History, RotateCcw, Car, UserRound, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +42,9 @@ export default function DeclinedWork() {
   const { user } = useAuth();
   const { toast } = useToast();
   const client = useQueryClient();
+  const isManager = user?.roles?.some(role => role === "manager" || role === "admin") ?? false;
+  const { data: employeeData } = useGetEmployees({ active: true }, { query: { enabled: isManager } });
+  const employees = Array.isArray(employeeData) ? employeeData : [];
   const search = new URLSearchParams(window.location.search);
   const [customerId, setCustomerId] = useState(search.get("customerId") || "");
   const [vehicleId, setVehicleId] = useState(search.get("vehicleId") || "");
@@ -51,9 +54,11 @@ export default function DeclinedWork() {
   const [statusDraft, setStatusDraft] = useState<Record<number, string>>({});
   const [followupDraft, setFollowupDraft] = useState<Record<number, string>>({});
   const [noteDraft, setNoteDraft] = useState<Record<number, string>>({});
+  const [assigneeDraft, setAssigneeDraft] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<number[]>([]);
   const [quantityDraft, setQuantityDraft] = useState<Record<number, string>>({});
   const [priceDraft, setPriceDraft] = useState<Record<number, string>>({});
+  const [taxIncludedDraft, setTaxIncludedDraft] = useState<Record<number, boolean>>({});
   const [showHistory, setShowHistory] = useState<number | null>(null);
 
   const params = useMemo(() => ({
@@ -80,6 +85,8 @@ export default function DeclinedWork() {
         data: {
           status: nextStatus as any,
           priority: (priorityDraft[row.id] ?? row.priority) as any,
+          assignedToId: assigneeDraft[row.id] === undefined ? undefined :
+            assigneeDraft[row.id] === "unassigned" ? null : Number(assigneeDraft[row.id]),
           nextFollowUpAt: followupDraft[row.id] ? new Date(followupDraft[row.id]).toISOString() : row.nextFollowUpAt,
           resolutionNote: ["completed_elsewhere", "superseded", "closed"].includes(nextStatus) ? note : null,
         },
@@ -117,6 +124,7 @@ export default function DeclinedWork() {
             recommendationId: row.id,
             quantity: Number(quantityDraft[row.id] ?? row.originalQuantity),
             unitPrice: Number(priceDraft[row.id] ?? row.originalUnitPrice),
+            priceIncludesTax: taxIncludedDraft[row.id] ?? row.priceIncludesTaxSnapshot,
           })),
         },
       });
@@ -189,12 +197,13 @@ export default function DeclinedWork() {
                         {row.originalMileage != null ? ` · ${row.originalMileage.toLocaleString()} mi at visit` : ""}
                         {row.sourceCreatedAt ? ` · Estimate ${new Date(row.sourceCreatedAt).toLocaleDateString()}` : ""}
                       </p>
-                      <p className="text-sm mt-2">Original quote: <strong>{money(row.originalQuotedAmount)}</strong> ({row.originalQuantity} × {money(row.originalUnitPrice)})</p>
+                      <p className="text-sm mt-2">Original quote: <strong>{money(row.originalQuotedAmount)}</strong> ({row.originalQuantity} × {money(row.originalUnitPrice)}){row.priceIncludesTaxSnapshot ? <span className="text-muted-foreground"> · part price included tax</span> : null}</p>
+                      {row.assignedToId != null && <p className="text-xs text-muted-foreground mt-1">Assigned to {row.assignedToName || "staff member"}</p>}
                       {row.carriedToRevisionId && <p className="text-sm text-muted-foreground">Carried to RO #{row.carriedToRepairOrderId}, estimate revision #{row.carriedToRevisionId}</p>}
                     </div>
                   </div>
                   {active && <div className="flex gap-2 flex-wrap md:justify-end">
-                    <Button size="sm" variant="outline" onClick={() => assignToMe(row)} disabled={update.isPending}>{row.assignedToId === user?.id ? "Assigned to you" : "Assign to me"}</Button>
+                    {!isManager && <Button size="sm" variant="outline" onClick={() => assignToMe(row)} disabled={update.isPending}>{row.assignedToId === user?.id ? "Assigned to you" : "Assign to me"}</Button>}
                     <Button size="sm" variant="outline" onClick={() => createReturnVisit(row)}><RotateCcw className="h-3.5 w-3.5 mr-1" />Start return visit</Button>
                   </div>}
                 </div>
@@ -203,6 +212,7 @@ export default function DeclinedWork() {
                     <div className="space-y-1"><Label>Priority</Label><Select value={priorityDraft[row.id] ?? row.priority} onValueChange={value => setPriorityDraft(current => ({ ...current, [row.id]: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{(["low", "normal", "high", "urgent"] as const).map(value => <SelectItem key={value} value={value} className="capitalize">{value}</SelectItem>)}</SelectContent></Select></div>
                     <div className="space-y-1"><Label>Status</Label><Select value={editStatus} onValueChange={value => setStatusDraft(current => ({ ...current, [row.id]: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{STATUSES.filter(([value]) => value !== "carried_forward").map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
                     <div className="space-y-1"><Label>Next follow-up</Label><Input type="datetime-local" value={followupDraft[row.id] ?? localDateTime(row.nextFollowUpAt)} onChange={e => setFollowupDraft(current => ({ ...current, [row.id]: e.target.value }))} /></div>
+                    {isManager && <div className="space-y-1"><Label>Assigned staff</Label><Select value={assigneeDraft[row.id] ?? (row.assignedToId == null ? "unassigned" : String(row.assignedToId))} onValueChange={value => setAssigneeDraft(current => ({ ...current, [row.id]: value }))}><SelectTrigger><SelectValue placeholder="Choose staff" /></SelectTrigger><SelectContent><SelectItem value="unassigned">Unassigned</SelectItem>{employees.map(employee => <SelectItem key={employee.id} value={String(employee.id)}>{employee.firstName} {employee.lastName}</SelectItem>)}</SelectContent></Select></div>}
                     <div className="space-y-1 sm:col-span-2"><Label>{["completed_elsewhere", "superseded", "closed"].includes(editStatus) ? "Resolution note (required)" : "Resolution note"}</Label><Input maxLength={1000} value={noteDraft[row.id] ?? row.resolutionNote ?? ""} onChange={e => setNoteDraft(current => ({ ...current, [row.id]: e.target.value }))} placeholder="Reason or context for the next advisor" /></div>
                     <div className="sm:col-span-2 lg:col-span-5 flex justify-end"><Button size="sm" onClick={() => saveRecommendation(row)} disabled={update.isPending}>Save follow-up</Button></div>
                   </div>
@@ -211,6 +221,7 @@ export default function DeclinedWork() {
                   <div className="grid gap-3 sm:grid-cols-2 border-t pt-3">
                     <div className="space-y-1"><Label>Current quantity</Label><Input type="number" min="0.001" step="0.001" value={quantityDraft[row.id] ?? row.originalQuantity} onChange={e => setQuantityDraft(current => ({ ...current, [row.id]: e.target.value }))} /></div>
                     <div className="space-y-1"><Label>Current unit price</Label><Input type="number" min="0" step="0.01" value={priceDraft[row.id] ?? row.originalUnitPrice} onChange={e => setPriceDraft(current => ({ ...current, [row.id]: e.target.value }))} /></div>
+                    {row.kind === "part" && <div className="sm:col-span-2 flex items-center gap-2 pt-2"><input id={`tax-included-${row.id}`} type="checkbox" checked={taxIncludedDraft[row.id] ?? row.priceIncludesTaxSnapshot} onChange={e => setTaxIncludedDraft(current => ({ ...current, [row.id]: e.target.checked }))} /><Label htmlFor={`tax-included-${row.id}`}>Current part price already includes tax</Label></div>}
                   </div>
                 )}
                 <div className="border-t pt-3">

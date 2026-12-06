@@ -453,6 +453,7 @@ export async function decideRevision(token: string, input: { signerName: string;
         originalQuantity: item.kind === "labor" ? item.estimatedHours ?? item.quantity : item.quantity,
         originalUnitPrice: item.unitPrice,
         originalQuotedAmount: money(lineTotalCents({ quantityMilli: milli(item.kind === "labor" ? item.estimatedHours ?? item.quantity : item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind })),
+        priceIncludesTaxSnapshot: item.kind === "part" && item.priceIncludesTax === true,
         originalMileage: ro!.mileageOut ?? ro!.mileageIn ?? null,
         declinedAt,
         priority: ro!.priority,
@@ -529,6 +530,7 @@ export async function listDeclinedWork(filters: {
     originalQuantity: declinedWorkRecommendationsTable.originalQuantity,
     originalUnitPrice: declinedWorkRecommendationsTable.originalUnitPrice,
     originalQuotedAmount: declinedWorkRecommendationsTable.originalQuotedAmount,
+    priceIncludesTaxSnapshot: declinedWorkRecommendationsTable.priceIncludesTaxSnapshot,
     originalMileage: declinedWorkRecommendationsTable.originalMileage,
     declinedAt: declinedWorkRecommendationsTable.declinedAt,
     priority: declinedWorkRecommendationsTable.priority,
@@ -619,7 +621,7 @@ export async function updateDeclinedWork(recommendationId: number, input: {
 export async function carryForwardDeclinedWork(input: {
   targetRepairOrderId: number;
   recommendationIds: number[];
-  items: Array<{ recommendationId: number; quantity: string | number; unitPrice: string | number }>;
+  items: Array<{ recommendationId: number; quantity: string | number; unitPrice: string | number; priceIncludesTax?: boolean }>;
 }, actorId: number) {
   if (!Number.isSafeInteger(input.targetRepairOrderId) || input.targetRepairOrderId <= 0 ||
       !input.recommendationIds.length || new Set(input.recommendationIds).size !== input.recommendationIds.length) {
@@ -653,9 +655,11 @@ export async function carryForwardDeclinedWork(input: {
         description: recommendation.descriptionSnapshot,
         quantity: quantity(milli(currentQuantity)),
         unitPrice: money(cents(repriced.unitPrice)),
+        priceIncludesTax: repriced.priceIncludesTax ?? recommendation.priceIncludesTaxSnapshot,
       };
     });
-    if (lines.some((item) => milli(item.quantity) <= 0n || cents(item.unitPrice) < 0n)) {
+    if (lines.some((item) => milli(item.quantity) <= 0n || cents(item.unitPrice) < 0n ||
+        (item.priceIncludesTax && item.kind !== "part"))) {
       throw new WorkflowError("Enter a positive quantity and a valid non-negative current price");
     }
     const [[customer], [vehicle], [maxRevision], existingDrafts] = await Promise.all([
@@ -688,7 +692,7 @@ export async function carryForwardDeclinedWork(input: {
       createdById: actorId,
     }).returning();
     const totals = calculateInvoiceTotals(lines.map((item) => ({
-      quantityMilli: milli(item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind, taxable: true,
+      quantityMilli: milli(item.quantity), unitPriceCents: cents(item.unitPrice), kind: item.kind, taxable: !item.priceIncludesTax,
     })), BigInt(taxRateBps), customer.taxExempt === true);
     const [savedRevision] = await tx.update(estimateRevisionsTable).set({
       subtotal: money(totals.subtotalCents), taxAmount: money(totals.taxCents), total: money(totals.totalCents),
@@ -697,7 +701,7 @@ export async function carryForwardDeclinedWork(input: {
     const savedItems = await tx.insert(estimateItemsTable).values(lines.map((item) => ({
       estimateRevisionId: revision.id, position: item.position, kind: item.kind,
       description: item.description, quantity: item.kind === "labor" ? "1.000" : item.quantity, unitPrice: item.unitPrice,
-      unitCost: null, inventoryItemId: null, estimatedHours: item.kind === "labor" ? item.quantity : null,
+      priceIncludesTax: item.priceIncludesTax, unitCost: null, inventoryItemId: null, estimatedHours: item.kind === "labor" ? item.quantity : null,
     }))).returning();
     for (const [index, item] of lines.entries()) {
       const recommendation = item.recommendation;
@@ -715,6 +719,7 @@ export async function carryForwardDeclinedWork(input: {
           targetEstimateItemId: savedItems[index]?.id,
           priorUnitPrice: recommendation.originalUnitPrice,
           currentUnitPrice: item.unitPrice,
+          priceIncludesTax: item.priceIncludesTax,
           priorQuantity: recommendation.originalQuantity,
           currentQuantity: item.quantity,
         },

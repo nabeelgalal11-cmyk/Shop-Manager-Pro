@@ -1,13 +1,16 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
+import { eq } from "drizzle-orm";
 import {
   db, pool, customersTable, employeesTable, vehiclesTable,
 } from "@workspace/db";
 import {
-  WorkflowError, cancelRepairOrder, completeRepairOrder, createFinalInvoice,
+  WorkflowError, cancelRepairOrder, carryForwardDeclinedWork, completeRepairOrder, createFinalInvoice,
   createRepairOrder, createRevision, decideRevision, finalizeProcessorPayment, getCustomerUsedDiscountCodes,
-  getDiscountCodePolicyStatuses, getRepairOrderWorkflow, issueInvoice, performWorkItem, reconcileProcessorPayment,
+  getDeclinedWorkHistory, getDiscountCodePolicyStatuses, getRepairOrderWorkflow, issueInvoice, listDeclinedWork,
+  performWorkItem, reconcileProcessorPayment,
   recordPayment, replaceDraftItems, reversePayment, sendRevision, voidInvoice,
+  updateDeclinedWork,
 } from "../src/lib/repair-workflow.ts";
 
 const prefix = `__repair_test_${process.pid}_${Date.now()}__`;
@@ -26,6 +29,11 @@ async function cleanup() {
     );
     const ids = rows.map((row) => row.id);
     if (ids.length) {
+      await client.query(`delete from declined_work_events where recommendation_id in
+        (select id from declined_work_recommendations
+         where source_repair_order_id=any($1::int[]) OR carried_to_repair_order_id=any($1::int[]))`, [ids]);
+      await client.query(`delete from declined_work_recommendations
+        where source_repair_order_id=any($1::int[]) OR carried_to_repair_order_id=any($1::int[])`, [ids]);
       const triggerTables = [
         "estimate_approvals", "estimate_approval_items", "repair_order_events",
         "estimate_revisions", "estimate_items", "invoice_items", "payments",
@@ -264,6 +272,71 @@ test("fully declined estimate returns to diagnosing and creates no work", async 
   const workflow = await getRepairOrderWorkflow(ro.id);
   assert.equal(workflow.repairOrder.status, "diagnosing");
   assert.equal(workflow.workItems.length, 0);
+});
+
+test("partial declines stay immutable, resolve with a reason, and carry into a repriced return visit", async () => {
+  const sourceRo = await createRepairOrder({ customerId, vehicleId, assignedToId: actorId, mileageIn: 12345 }, actorId);
+  const sourceRevision = await createRevision(sourceRo.id, "estimate", actorId);
+  await replaceDraftItems(sourceRevision.id, [
+    { position: 1, kind: "labor", description: "Approved diagnostic labor", quantity: 1.5, unitPrice: 100 },
+    { position: 2, kind: "part", description: "Deferred filter kit", quantity: 1, unitPrice: 50, priceIncludesTax: true },
+    { position: 3, kind: "fee", description: "Deferred disposal fee", quantity: 1, unitPrice: 20 },
+  ], actorId);
+  const sent = await sendRevision(sourceRevision.id, actorId);
+  const sourceWorkflow = await getRepairOrderWorkflow(sourceRo.id);
+  const [approvedItem, partItem, feeItem] = sourceWorkflow.revisions[0].items;
+  await decideRevision(sent.publicToken!, {
+    signerName: "Test Customer", decision: "approved",
+    approvedItemIds: [approvedItem.id], declinedItemIds: [partItem.id, feeItem.id],
+  });
+
+  const recommendations = await listDeclinedWork({ customerId, vehicleId, status: "active", createdById: actorId });
+  const sourceRecommendations = recommendations.filter((item) => item.sourceRepairOrderId === sourceRo.id);
+  assert.equal(sourceRecommendations.length, 2);
+  const partRecommendation = sourceRecommendations.find((item) => item.kind === "part")!;
+  const feeRecommendation = sourceRecommendations.find((item) => item.kind === "fee")!;
+  assert.equal(partRecommendation.originalMileage, 12345);
+  assert.equal(partRecommendation.originalQuotedAmount, "50.00");
+  assert.equal(partRecommendation.priceIncludesTaxSnapshot, true);
+
+  await assert.rejects(
+    updateDeclinedWork(feeRecommendation.id, { status: "deferred" }, actorId),
+    (error: WorkflowError) => error.status === 400 && /follow-up date/.test(error.message),
+  );
+  await updateDeclinedWork(partRecommendation.id, {
+    status: "deferred", priority: "high", assignedToId: advisorId,
+    nextFollowUpAt: "2027-01-15T16:00:00.000Z",
+  }, actorId);
+  await updateDeclinedWork(feeRecommendation.id, {
+    status: "completed_elsewhere", resolutionNote: "Customer had this completed elsewhere.",
+  }, actorId);
+
+  const returnRo = await createRepairOrder({ customerId, vehicleId, assignedToId: actorId, mileageIn: 13000 }, actorId);
+  const carried = await carryForwardDeclinedWork({
+    targetRepairOrderId: returnRo.id,
+    recommendationIds: [partRecommendation.id],
+    items: [{ recommendationId: partRecommendation.id, quantity: 1, unitPrice: 55, priceIncludesTax: true }],
+  }, actorId);
+  assert.equal(carried.revision.taxAmount, "0.00");
+  assert.equal(carried.revision.total, "55.00");
+  assert.equal(carried.items[0].priceIncludesTax, true);
+  assert.equal(carried.items[0].unitPrice, "55.00");
+
+  const afterDecision = await getRepairOrderWorkflow(sourceRo.id);
+  assert.equal(afterDecision.revisions[0].items.find((item) => item.id === partItem.id)?.unitPrice, "50.00");
+  assert.equal(afterDecision.approvalItems.find((item) => item.estimateItemId === partItem.id)?.decision, "declined");
+  const updatedRecommendations = await listDeclinedWork({ customerId, vehicleId });
+  assert.equal(updatedRecommendations.find((item) => item.id === partRecommendation.id)?.status, "carried_forward");
+  assert.equal(updatedRecommendations.find((item) => item.id === partRecommendation.id)?.assignedToId, advisorId);
+  assert.equal(updatedRecommendations.find((item) => item.id === feeRecommendation.id)?.resolutionNote, "Customer had this completed elsewhere.");
+  await assert.rejects(carryForwardDeclinedWork({
+    targetRepairOrderId: returnRo.id,
+    recommendationIds: [partRecommendation.id],
+    items: [{ recommendationId: partRecommendation.id, quantity: 1, unitPrice: 55 }],
+  }, actorId), (error: WorkflowError) => error.status === 409);
+  const history = await getDeclinedWorkHistory(partRecommendation.id);
+  assert.ok(history.some((event) => event.eventType === "deferred"));
+  assert.ok(history.some((event) => event.eventType === "carried_forward"));
 });
 
 test("cancel requires a reason and is terminal for revision, completion, and invoicing", async () => {

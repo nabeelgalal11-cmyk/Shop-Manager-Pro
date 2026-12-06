@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  check, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, uniqueIndex,
+  boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, serial, text, timestamp, uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { employeesTable } from "./employees";
 import { customersTable } from "./customers";
@@ -28,6 +28,7 @@ export const declinedWorkRecommendationsTable = pgTable("declined_work_recommend
   originalQuantity: numeric("original_quantity", { precision: 14, scale: 3 }).notNull(),
   originalUnitPrice: numeric("original_unit_price", { precision: 14, scale: 2 }).notNull(),
   originalQuotedAmount: numeric("original_quoted_amount", { precision: 14, scale: 2 }).notNull(),
+  priceIncludesTaxSnapshot: boolean("price_includes_tax_snapshot").notNull().default(false),
   originalMileage: integer("original_mileage"),
   declinedAt: timestamp("declined_at", { withTimezone: true }).notNull(),
   priority: text("priority").notNull().default("normal"),

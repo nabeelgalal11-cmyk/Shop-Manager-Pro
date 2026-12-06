@@ -49,6 +49,7 @@ export interface DeclinedWorkItem {
   originalQuantity: string;
   originalUnitPrice: string;
   originalQuotedAmount: string;
+  priceIncludesTaxSnapshot: boolean;
   /** @nullable */
   originalMileage?: number | null;
   declinedAt: string;
@@ -126,6 +127,7 @@ export interface DeclinedWorkRepricedItem {
   quantity: number;
   /** @minimum 0 */
   unitPrice: number;
+  priceIncludesTax?: boolean;
 }
 
 export interface DeclinedWorkCarryForwardInput {

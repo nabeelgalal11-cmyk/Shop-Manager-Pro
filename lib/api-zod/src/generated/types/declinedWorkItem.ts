@@ -22,6 +22,7 @@ export interface DeclinedWorkItem {
   originalQuantity: string;
   originalUnitPrice: string;
   originalQuotedAmount: string;
+  priceIncludesTaxSnapshot: boolean;
   /** @nullable */
   originalMileage?: number | null;
   declinedAt: Date;

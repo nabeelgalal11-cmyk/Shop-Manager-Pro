@@ -2099,6 +2099,7 @@ export const ListDeclinedWorkRecommendationsResponse = zod.object({
       originalQuantity: zod.string(),
       originalUnitPrice: zod.string(),
       originalQuotedAmount: zod.string(),
+      priceIncludesTaxSnapshot: zod.boolean(),
       originalMileage: zod.number().nullish(),
       declinedAt: zod.coerce.date(),
       priority: zod.enum(["low", "normal", "high", "urgent"]),
@@ -2147,6 +2148,7 @@ export const CarryForwardDeclinedWorkBody = zod.object({
         unitPrice: zod
           .number()
           .min(carryForwardDeclinedWorkBodyItemsItemUnitPriceMin),
+        priceIncludesTax: zod.boolean().optional(),
       }),
     )
     .min(1),
@@ -2188,6 +2190,7 @@ export const UpdateDeclinedWorkRecommendationResponse = zod.object({
   originalQuantity: zod.string(),
   originalUnitPrice: zod.string(),
   originalQuotedAmount: zod.string(),
+  priceIncludesTaxSnapshot: zod.boolean(),
   originalMileage: zod.number().nullish(),
   declinedAt: zod.coerce.date(),
   priority: zod.enum(["low", "normal", "high", "urgent"]),

@@ -76,6 +76,7 @@ const declinedWorkPrerequisiteFixtures = `
     repair_order_id integer REFERENCES repair_orders(id)
   );
   CREATE TABLE IF NOT EXISTS estimate_approval_items (id serial PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS reminders (id serial PRIMARY KEY);
 `;
 
 function runAsync(command: string, args: string[], env = process.env) {
@@ -1023,6 +1024,7 @@ test("a failed startup migration logs an abort and never starts the listener", (
     `,
     failureDatabaseUrl,
   );
+  psql(declinedWorkPrerequisiteFixtures, failureDatabaseUrl);
   const failureCode = `
     import { runRenderSchemaMigrations } from ${JSON.stringify(migrationBundlePath)};
     import { startAfterSchemaMigrations } from "./src/lib/startup.ts";

@@ -2,10 +2,14 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
 import type { Server } from "node:http";
+import { eq } from "drizzle-orm";
 import {
   db, pool, customersTable, employeesTable, rolePermissionsTable, vehiclesTable,
 } from "@workspace/db";
 import app from "../src/app.ts";
+import {
+  createRepairOrder, createRevision, decideRevision, getRepairOrderWorkflow, replaceDraftItems, sendRevision,
+} from "../src/lib/repair-workflow.ts";
 
 const prefix = `__repair_route_test_${process.pid}_${Date.now()}__`;
 const password = `${prefix}password`;
@@ -37,12 +41,45 @@ async function cleanup() {
   const client = await pool.connect();
   try {
     await client.query("begin");
-    await client.query("alter table repair_order_events disable trigger user");
+    const { rows } = await client.query(
+      `select ro.id from repair_orders ro join customers c on c.id=ro.customer_id where c.last_name like $1`,
+      [`${prefix}%`],
+    );
+    const repairOrderIds = rows.map((row) => row.id);
+    const triggerTables = [
+      "estimate_approvals", "estimate_approval_items", "repair_order_events",
+      "estimate_revisions", "estimate_items",
+    ];
+    if (repairOrderIds.length) {
+      for (const table of triggerTables) await client.query(`alter table ${table} disable trigger user`);
+    }
+    await client.query(`delete from declined_work_events where recommendation_id in
+      (select id from declined_work_recommendations
+       where source_repair_order_id in (
+         select ro.id from repair_orders ro join customers c on c.id=ro.customer_id where c.last_name like $1
+       ))`, [`${prefix}%`]);
+    await client.query(`delete from declined_work_recommendations where source_repair_order_id in (
+      select ro.id from repair_orders ro join customers c on c.id=ro.customer_id where c.last_name like $1
+    )`, [`${prefix}%`]);
+    if (repairOrderIds.length) {
+      await client.query("delete from repair_order_work_items where repair_order_id=any($1::int[])", [repairOrderIds]);
+      await client.query(`delete from estimate_approval_items where approval_id in
+        (select ea.id from estimate_approvals ea
+         join estimate_revisions er on er.id=ea.estimate_revision_id
+         where er.repair_order_id=any($1::int[]))`, [repairOrderIds]);
+      await client.query(`delete from estimate_approvals where estimate_revision_id in
+        (select id from estimate_revisions where repair_order_id=any($1::int[]))`, [repairOrderIds]);
+      await client.query(`delete from estimate_items where estimate_revision_id in
+        (select id from estimate_revisions where repair_order_id=any($1::int[]))`, [repairOrderIds]);
+      await client.query("delete from estimate_revisions where repair_order_id=any($1::int[])", [repairOrderIds]);
+    }
     await client.query(
       "delete from repair_orders where customer_id in (select id from customers where last_name like $1)",
       [`${prefix}%`],
     );
-    await client.query("alter table repair_order_events enable trigger user");
+    if (repairOrderIds.length) {
+      for (const table of triggerTables.reverse()) await client.query(`alter table ${table} enable trigger user`);
+    }
     await client.query("delete from vehicles where customer_id in (select id from customers where last_name like $1)", [`${prefix}%`]);
     await client.query("delete from customers where last_name like $1", [`${prefix}%`]);
     await client.query("delete from employees where last_name like $1", [`${prefix}%`]);
@@ -66,6 +103,7 @@ before(async () => {
   ]);
   await db.insert(rolePermissionsTable).values([
     { role: "advisor", resource: "estimates", action: "create" },
+    { role: "advisor", resource: "estimates", action: "view" },
   ]).onConflictDoNothing();
   [customerId] = (await db.insert(customersTable).values({ firstName: "Route", lastName: `${prefix}customer` }).returning({ id: customersTable.id })).map((x) => x.id);
   [vehicleId] = (await db.insert(vehiclesTable).values({ customerId, year: 2020, make: "Route", model: "Fixture" }).returning({ id: vehiclesTable.id })).map((x) => x.id);
@@ -119,6 +157,36 @@ test("advisor cannot create a revision on another advisor/admin aggregate", asyn
     method: "POST", body: JSON.stringify({ kind: "estimate" }),
   }, advisor);
   assert.equal(denied.status, 403);
+});
+
+test("declined-work recommendations are visible only to the owning advisor and managers", async () => {
+  const [admin] = await db.select({ id: employeesTable.id }).from(employeesTable)
+    .where(eq(employeesTable.username, adminUsername));
+  const ro = await createRepairOrder({ customerId, vehicleId }, admin.id);
+  const revision = await createRevision(ro.id, "estimate", admin.id);
+  await replaceDraftItems(revision.id, [
+    { position: 1, kind: "labor", description: "Approved inspection", quantity: 1, unitPrice: 50 },
+    { position: 2, kind: "fee", description: "Declined shop fee", quantity: 1, unitPrice: 10 },
+  ], admin.id);
+  const sent = await sendRevision(revision.id, admin.id);
+  const item = (await getRepairOrderWorkflow(ro.id)).revisions[0].items[0];
+  await decideRevision(sent.publicToken!, {
+    signerName: "Route Test", decision: "approved",
+    approvedItemIds: [item.id], declinedItemIds: [(await getRepairOrderWorkflow(ro.id)).revisions[0].items[1].id],
+  });
+
+  const adminCookie = await login(adminUsername);
+  const visible = await request(`/api/repair-orders/declined-work?vehicleId=${vehicleId}`, {}, adminCookie);
+  assert.equal(visible.status, 200);
+  const list = await visible.json() as { data: Array<{ sourceRepairOrderId: number; description: string }> };
+  assert.equal(list.data.length, 1);
+  assert.equal(list.data[0].sourceRepairOrderId, ro.id);
+  assert.equal(list.data[0].description, "Declined shop fee");
+
+  const advisorCookie = await login(advisorUsername);
+  const hidden = await request(`/api/repair-orders/declined-work?vehicleId=${vehicleId}`, {}, advisorCookie);
+  assert.equal(hidden.status, 200);
+  assert.deepEqual(await hidden.json(), { data: [] });
 });
 
 test("advisor without inventory write permissions cannot create, edit, adjust, or delete inventory", async () => {

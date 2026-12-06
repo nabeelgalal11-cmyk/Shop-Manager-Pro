@@ -113,6 +113,7 @@ const DECLINED_WORK_SQL = [
      original_quantity numeric(14,3) NOT NULL,
      original_unit_price numeric(14,2) NOT NULL,
      original_quoted_amount numeric(14,2) NOT NULL,
+      price_includes_tax_snapshot boolean NOT NULL DEFAULT false,
      original_mileage integer,
      declined_at timestamptz NOT NULL,
      priority text NOT NULL DEFAULT 'normal'
@@ -130,6 +131,8 @@ const DECLINED_WORK_SQL = [
      CONSTRAINT declined_work_carry_pair_check CHECK
        ((carried_to_repair_order_id IS NULL) = (carried_to_revision_id IS NULL))
    )`,
+  `ALTER TABLE declined_work_recommendations
+     ADD COLUMN IF NOT EXISTS price_includes_tax_snapshot boolean NOT NULL DEFAULT false`,
   `CREATE UNIQUE INDEX IF NOT EXISTS declined_work_source_approval_item_unique
      ON declined_work_recommendations (source_approval_item_id)`,
   `CREATE INDEX IF NOT EXISTS declined_work_customer_vehicle_status_idx

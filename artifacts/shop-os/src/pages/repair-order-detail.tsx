@@ -258,9 +258,11 @@ export default function RepairOrderDetail() {
                   <Plus className="h-4 w-4 mr-1.5" /> New Estimate
                 </Button>}
               </div>
-              <Button size="sm" variant="outline" onClick={() => setLocation(`/declined-work?customerId=${repairOrder.customerId}&vehicleId=${repairOrder.vehicleId}&targetRepairOrderId=${repairOrder.id}`)}>
-                <RotateCcw className="h-4 w-4 mr-1.5" /> Carry declined work
-              </Button>
+              {!["completed", "cancelled"].includes(repairOrder.status) && (
+                <Button size="sm" variant="outline" onClick={() => setLocation(`/declined-work?customerId=${repairOrder.customerId}&vehicleId=${repairOrder.vehicleId}&targetRepairOrderId=${repairOrder.id}`)}>
+                  <RotateCcw className="h-4 w-4 mr-1.5" /> Carry declined work
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="pt-5 space-y-5">
               {revisions.length > 0 ? (

@@ -13,4 +13,5 @@ export interface DeclinedWorkRepricedItem {
   quantity: number;
   /** @minimum 0 */
   unitPrice: number;
+  priceIncludesTax?: boolean;
 }
