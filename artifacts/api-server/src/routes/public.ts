@@ -4,8 +4,11 @@ import { eq } from "drizzle-orm";
 import { decideRevision, WorkflowError } from "../lib/repair-workflow.js";
 import { getStripeClient, getStripeSettings } from "../lib/stripe.js";
 import { getShopDocumentInfo } from "../lib/shop-settings.js";
+import { inspectionPhotoHandlers } from "./inspection-photos.js";
 
 const router: IRouter = Router();
+router.get("/inspections/:token/photo", inspectionPhotoHandlers.publicPhoto);
+router.get("/inspections/:token/photo/:photoPath", inspectionPhotoHandlers.publicPhoto);
 const error = (res: any, value: unknown) => {
   if (value instanceof WorkflowError) { res.status(value.status).json({ error: value.message }); return; }
   throw value;

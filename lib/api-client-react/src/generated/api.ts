@@ -86,6 +86,8 @@ import type {
   HealthStatus,
   Inspection,
   InspectionListResponse,
+  InspectionPhotoInput,
+  InspectionPhotoResult,
   InventoryItem,
   InventoryListResponse,
   Invoice,
@@ -165,6 +167,270 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Upload a private inspection photo to existing shop storage
+ */
+export const getUploadInspectionPhotoUrl = () => {
+  return `/api/storage/inspection-photos`;
+};
+
+export const uploadInspectionPhoto = async (
+  inspectionPhotoInput: InspectionPhotoInput,
+  options?: RequestInit,
+): Promise<InspectionPhotoResult> => {
+  const formData = new FormData();
+  formData.append(`file`, inspectionPhotoInput.file);
+
+  return customFetch<InspectionPhotoResult>(getUploadInspectionPhotoUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadInspectionPhotoMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadInspectionPhoto>>,
+    TError,
+    { data: BodyType<InspectionPhotoInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadInspectionPhoto>>,
+  TError,
+  { data: BodyType<InspectionPhotoInput> },
+  TContext
+> => {
+  const mutationKey = ["uploadInspectionPhoto"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadInspectionPhoto>>,
+    { data: BodyType<InspectionPhotoInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return uploadInspectionPhoto(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadInspectionPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadInspectionPhoto>>
+>;
+export type UploadInspectionPhotoMutationBody = BodyType<InspectionPhotoInput>;
+export type UploadInspectionPhotoMutationError = ErrorType<void>;
+
+/**
+ * @summary Upload a private inspection photo to existing shop storage
+ */
+export const useUploadInspectionPhoto = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadInspectionPhoto>>,
+    TError,
+    { data: BodyType<InspectionPhotoInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof uploadInspectionPhoto>>,
+  TError,
+  { data: BodyType<InspectionPhotoInput> },
+  TContext
+> => {
+  return useMutation(getUploadInspectionPhotoMutationOptions(options));
+};
+
+export const getGetInspectionPhotoUrl = (id: number) => {
+  return `/api/storage/inspection-photos/${id}`;
+};
+
+export const getInspectionPhoto = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getGetInspectionPhotoUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetInspectionPhotoQueryKey = (id: number) => {
+  return [`/api/storage/inspection-photos/${id}`] as const;
+};
+
+export const getGetInspectionPhotoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInspectionPhoto>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getInspectionPhoto>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetInspectionPhotoQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getInspectionPhoto>>
+  > = ({ signal }) => getInspectionPhoto(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getInspectionPhoto>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetInspectionPhotoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInspectionPhoto>>
+>;
+export type GetInspectionPhotoQueryError = ErrorType<void>;
+
+export function useGetInspectionPhoto<
+  TData = Awaited<ReturnType<typeof getInspectionPhoto>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getInspectionPhoto>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetInspectionPhotoQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getGetPublicInspectionPhotoUrl = (
+  token: string,
+  photoPath: string,
+) => {
+  return `/api/public/inspections/${token}/photo/${photoPath}`;
+};
+
+export const getPublicInspectionPhoto = async (
+  token: string,
+  photoPath: string,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getGetPublicInspectionPhotoUrl(token, photoPath), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPublicInspectionPhotoQueryKey = (
+  token: string,
+  photoPath: string,
+) => {
+  return [`/api/public/inspections/${token}/photo/${photoPath}`] as const;
+};
+
+export const getGetPublicInspectionPhotoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicInspectionPhoto>>,
+  TError = ErrorType<void>,
+>(
+  token: string,
+  photoPath: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicInspectionPhoto>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetPublicInspectionPhotoQueryKey(token, photoPath);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPublicInspectionPhoto>>
+  > = ({ signal }) =>
+    getPublicInspectionPhoto(token, photoPath, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(token && photoPath),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicInspectionPhoto>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPublicInspectionPhotoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicInspectionPhoto>>
+>;
+export type GetPublicInspectionPhotoQueryError = ErrorType<void>;
+
+export function useGetPublicInspectionPhoto<
+  TData = Awaited<ReturnType<typeof getPublicInspectionPhoto>>,
+  TError = ErrorType<void>,
+>(
+  token: string,
+  photoPath: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicInspectionPhoto>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPublicInspectionPhotoQueryOptions(
+    token,
+    photoPath,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Sign in with optional mobile bearer token issuance

@@ -8,7 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Trash2, Camera, Mic, MicOff, Loader2, X } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Camera, Loader2, X } from "lucide-react";
+import { InspectionVoiceNotes } from "@/components/inspection-voice-notes";
+import type { InspectionPhotoResult } from "@workspace/api-client-react";
 
 type Status = "pass" | "attention" | "fail" | "not_inspected";
 
@@ -44,92 +46,70 @@ const STATUS_CFG: Record<Status, { label: string; cls: string; chipCls: string }
 function newId() { return `it-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`; }
 
 async function uploadPhoto(file: File): Promise<string> {
-  const r = await fetch("/api/storage/uploads/request-url", {
+  if (!file.size || file.size > 20 * 1024 * 1024) throw new Error("Choose a non-empty photo of 20 MB or smaller.");
+  const form = new FormData();
+  form.append("file", file);
+  const r = await fetch("/api/storage/inspection-photos", {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+    body: form,
+    signal: AbortSignal.timeout(120_000),
   });
-  if (!r.ok) throw new Error("Could not get upload URL");
-  const { uploadURL, objectPath } = await r.json();
-  const put = await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-  if (!put.ok) throw new Error("Upload failed");
-  return objectPath as string;
-}
-
-function VoiceMic({ onTranscript }: { onTranscript: (t: string) => void }) {
-  const [active, setActive] = useState(false);
-  const recRef = useRef<any>(null);
-  const SR = typeof window !== "undefined"
-    ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-    : null;
-  if (!SR) return null;
-
-  function toggle() {
-    if (active && recRef.current) {
-      recRef.current.stop();
-      setActive(false);
-      return;
-    }
-    const rec = new SR();
-    rec.continuous = true;
-    rec.interimResults = false;
-    rec.lang = navigator.language || "en-US";
-    rec.onresult = (e: any) => {
-      let txt = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) txt += e.results[i][0].transcript + " ";
-      }
-      if (txt.trim()) onTranscript(txt.trim());
-    };
-    rec.onend = () => setActive(false);
-    rec.onerror = () => setActive(false);
-    rec.start();
-    recRef.current = rec;
-    setActive(true);
-  }
-
-  return (
-    <Button type="button" variant={active ? "default" : "outline"} size="sm" onClick={toggle} title={active ? "Stop dictating" : "Dictate note"}>
-      {active ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-    </Button>
-  );
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.error || `Photo upload failed (${r.status}). Please try again.`);
+  const result = data as InspectionPhotoResult;
+  if (!result || !/^\/inspection-photos\/[1-9]\d*$/.test(result.objectPath)) throw new Error("The server returned an invalid photo path. Please retry.");
+  return result.objectPath;
 }
 
 function ItemRow({
-  item, onChange, onRemove,
-}: { item: InspectionItem; onChange: (i: InspectionItem) => void; onRemove: () => void; }) {
+  item, onChange, onRemove, onUploadChange, disabled,
+}: { item: InspectionItem; onChange: (update: (current: InspectionItem) => InspectionItem) => void;
+  onRemove: () => void; onUploadChange: (id: string, busy: boolean) => void; disabled: boolean; }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const cfg = STATUS_CFG[item.status];
 
   async function handleFiles(fl: FileList | null) {
     if (!fl || fl.length === 0) return;
     setUploading(true);
+    setUploadError("");
+    onUploadChange(item.id, true);
     try {
-      const newPaths: string[] = [];
+      const failures: string[] = [];
       for (const f of Array.from(fl)) {
-        const p = await uploadPhoto(f);
-        newPaths.push(p);
+        try {
+          const path = await uploadPhoto(f);
+          // Functional updates preserve edits and earlier successes during a batch.
+          onChange(current => ({ ...current, photos: [...current.photos, path] }));
+        } catch (error) {
+          failures.push(`${f.name}: ${error instanceof Error ? error.message : "Upload failed"}`);
+        }
       }
-      onChange({ ...item, photos: [...item.photos, ...newPaths] });
-    } catch (err) { console.error(err); }
-    finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
+      setUploadError(failures.join(" "));
+    } finally {
+      setUploading(false);
+      onUploadChange(item.id, false);
+      if (fileRef.current) fileRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
+    }
   }
 
   return (
-    <div className={`border rounded-md p-3 space-y-3 border-l-4`} style={{ borderLeftColor:
+    <fieldset disabled={disabled} className={`border rounded-md p-3 space-y-3 border-l-4 min-w-0`} style={{ borderLeftColor:
       item.status === "pass" ? "#16a34a" :
       item.status === "attention" ? "#f59e0b" :
       item.status === "fail" ? "#dc2626" : "#94a3b8" }}>
       <div className="flex items-start gap-2">
         <Input
           value={item.label}
-          onChange={(e) => onChange({ ...item, label: e.target.value })}
+          onChange={(e) => { const label = e.target.value; onChange(current => ({ ...current, label })); }}
           placeholder="Item (e.g. Front brake pads)"
           className="flex-1"
         />
-        <Button type="button" variant="ghost" size="icon" onClick={onRemove} className="text-destructive">
+        <Button type="button" variant="ghost" size="icon" onClick={onRemove} disabled={uploading} aria-label="Remove inspection item" className="text-destructive">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -142,22 +122,22 @@ function ItemRow({
             size="sm"
             variant={item.status === s ? "default" : "outline"}
             className={item.status === s ? STATUS_CFG[s].cls : ""}
-            onClick={() => onChange({ ...item, status: s })}
+            onClick={() => onChange(current => ({ ...current, status: s }))}
           >
             {STATUS_CFG[s].label}
           </Button>
         ))}
       </div>
 
-      <div className="flex items-start gap-2">
+      <div className="space-y-2">
         <Textarea
           value={item.note}
-          onChange={(e) => onChange({ ...item, note: e.target.value })}
+          onChange={(e) => { const note = e.target.value; onChange(current => ({ ...current, note })); }}
           placeholder="Notes for the customer (e.g. 3mm pads remaining, recommend replacement)"
           rows={2}
           className="flex-1"
         />
-        <VoiceMic onTranscript={(t) => onChange({ ...item, note: (item.note ? item.note + " " : "") + t })} />
+        <InspectionVoiceNotes onTranscript={(text) => onChange(current => ({ ...current, note: `${current.note ? current.note + " " : ""}${text}` }))} />
       </div>
 
       {(item.status === "attention" || item.status === "fail") && (
@@ -166,7 +146,7 @@ function ItemRow({
           <Input
             type="number" step="0.01" inputMode="decimal"
             value={item.estimatedCost ?? ""}
-            onChange={(e) => onChange({ ...item, estimatedCost: e.target.value === "" ? null : Number(e.target.value) })}
+            onChange={(e) => { const estimatedCost = e.target.value === "" ? null : Number(e.target.value); onChange(current => ({ ...current, estimatedCost })); }}
             className="w-32 h-8"
             placeholder="0.00"
           />
@@ -174,23 +154,31 @@ function ItemRow({
       )}
 
       <div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-xs font-medium text-muted-foreground">Photos ({item.photos.length})</span>
           <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
             {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Camera className="h-3.5 w-3.5 mr-1" />}
             {uploading ? "Uploading…" : "Add photo"}
           </Button>
-          <input ref={fileRef} type="file" accept="image/*" multiple capture="environment" className="hidden"
+          <Button type="button" size="sm" variant="outline" onClick={() => cameraRef.current?.click()} disabled={uploading}>
+            Take photo
+          </Button>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="hidden" aria-label={`Choose photos for ${item.label}`}
+            onChange={(e) => handleFiles(e.target.files)} />
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" aria-label={`Take photo for ${item.label}`}
             onChange={(e) => handleFiles(e.target.files)} />
         </div>
+        <p className="text-xs text-muted-foreground">JPG, PNG, WebP or GIF · up to 20 MB each. Photos are attached when you save the inspection.</p>
+        {uploadError && <p className="text-sm text-destructive mt-2" role="alert">{uploadError} Successfully uploaded photos have been kept; retry only the failed photos.</p>}
         {item.photos.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {item.photos.map((p, i) => (
               <div key={p + i} className="relative h-20 w-20 rounded border overflow-hidden group">
-                <img src={`/api${p.startsWith("/") ? "/storage" + p : p}`} alt="" className="h-full w-full object-cover" />
+                <img src={`/api/storage${p}`} alt={`Inspection photo ${i + 1}`} className="h-full w-full object-cover" />
                 <button type="button"
-                  onClick={() => onChange({ ...item, photos: item.photos.filter((x) => x !== p) })}
-                  className="absolute top-0 right-0 bg-black/60 text-white rounded-bl px-1 py-0.5 opacity-0 group-hover:opacity-100">
+                  aria-label={`Remove photo ${i + 1}`}
+                  onClick={() => onChange(current => ({ ...current, photos: current.photos.filter((x) => x !== p) }))}
+                  className="absolute top-0 right-0 bg-black/60 text-white rounded-bl px-2 py-1">
                   <X className="h-3 w-3" />
                 </button>
               </div>
@@ -200,7 +188,7 @@ function ItemRow({
       </div>
 
       <div className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${cfg.chipCls}`}>{cfg.label}</div>
-    </div>
+    </fieldset>
   );
 }
 
@@ -209,6 +197,12 @@ export default function InspectionsNew() {
   const { toast } = useToast();
   const [savedId, setSavedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingIds, setUploadingIds] = useState<Set<string>>(new Set());
+  const uploadsRef = useRef(new Set<string>());
+  function onUploadChange(id: string, busy: boolean) {
+    if (busy) uploadsRef.current.add(id); else uploadsRef.current.delete(id);
+    setUploadingIds(new Set(uploadsRef.current));
+  }
 
   const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const editId = params.get("edit") ? Number(params.get("edit")) : null;
@@ -256,6 +250,7 @@ export default function InspectionsNew() {
   }, [editId]);
 
   async function save() {
+    if (uploadsRef.current.size || saving) return;
     if (!vehicleId) {
       toast({ title: "Select a vehicle", variant: "destructive" });
       return;
@@ -347,12 +342,14 @@ export default function InspectionsNew() {
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">
-          {items.map((it, idx) => (
+          {items.map((it) => (
             <ItemRow
               key={it.id}
               item={it}
-              onChange={(next) => setItems(items.map((x, i) => i === idx ? next : x))}
-              onRemove={() => setItems(items.filter((_, i) => i !== idx))}
+              disabled={saving}
+              onUploadChange={onUploadChange}
+              onChange={(update) => setItems(current => current.map(x => x.id === it.id ? update(x) : x))}
+              onRemove={() => setItems(current => current.filter(x => x.id !== it.id))}
             />
           ))}
         </CardContent>
@@ -360,11 +357,12 @@ export default function InspectionsNew() {
 
       <div className="sticky bottom-0 bg-background/95 backdrop-blur py-3 border-t flex items-center justify-end gap-2 -mx-4 px-4 md:mx-0 md:px-0 md:border-0 md:static md:bg-transparent">
         {savedId && (
-          <Button type="button" variant="outline" onClick={() => setLocation(`/inspections/${savedId}`)}>
+          <Button type="button" variant="outline" disabled={uploadingIds.size > 0 || saving} onClick={() => setLocation(`/inspections/${savedId}`)}>
             View detail
           </Button>
         )}
-        <Button type="button" onClick={save} disabled={saving}>
+        {uploadingIds.size > 0 && <span className="text-xs text-muted-foreground" role="status">Wait for photo uploads before saving.</span>}
+        <Button type="button" onClick={save} disabled={saving || uploadingIds.size > 0}>
           {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
           {savedId ? "Update" : "Save inspection"}
         </Button>

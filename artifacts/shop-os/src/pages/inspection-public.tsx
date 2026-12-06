@@ -324,9 +324,9 @@ function ItemCard({
             {Array.isArray(item.photos) && item.photos.length > 0 && (
               <div className="flex gap-2 mt-3 overflow-x-auto -mx-1 px-1">
                 {item.photos.map((p, j) => (
-                  <a key={j} href={`/api/public/inspections/${token}/photo?p=${encodeURIComponent(p)}`} target="_blank" rel="noreferrer" className="shrink-0">
+                  <a key={j} href={`/api/public/inspections/${token}/photo/${encodeURIComponent(p)}`} target="_blank" rel="noreferrer" className="shrink-0">
                     <img
-                      src={`/api/public/inspections/${token}/photo?p=${encodeURIComponent(p)}`}
+                      src={`/api/public/inspections/${token}/photo/${encodeURIComponent(p)}`}
                       alt=""
                       className="h-24 w-24 object-cover rounded-md border"
                       loading="lazy"

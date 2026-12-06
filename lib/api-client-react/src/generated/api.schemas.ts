@@ -5,6 +5,15 @@
  * ShopOS Auto Repair Management API
  * OpenAPI spec version: 0.1.0
  */
+export interface InspectionPhotoInput {
+  file: Blob;
+}
+
+export interface InspectionPhotoResult {
+  /** @pattern ^/inspection-photos/[1-9][0-9]*$ */
+  objectPath: string;
+}
+
 export interface AuthUser {
   id: number;
   username: string;

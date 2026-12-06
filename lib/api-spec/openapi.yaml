@@ -59,6 +59,65 @@ tags:
     description: Square payment, Terminal, refund, and conservative synchronization operations
 
 paths:
+  /storage/inspection-photos:
+    post:
+      operationId: uploadInspectionPhoto
+      tags: [inspections]
+      summary: Upload a private inspection photo to existing shop storage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/InspectionPhotoInput"
+      responses:
+        "201":
+          description: Save the returned path on the inspection item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InspectionPhotoResult"
+        "400": { description: Invalid photo }
+        "401": { description: Authentication required }
+        "403": { description: Inspection permission required }
+        "413": { description: Photo exceeds 20 MB }
+        "503": { description: Shop storage unavailable }
+  /storage/inspection-photos/{id}:
+    get:
+      operationId: getInspectionPhoto
+      tags: [inspections]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Private raster image requiring inspection viewing permission
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "404": { description: Photo not found }
+  /public/inspections/{token}/photo/{photoPath}:
+    get:
+      operationId: getPublicInspectionPhoto
+      tags: [inspections]
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+        - name: photoPath
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Only a photo included in the inspection identified by this token
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "404": { description: Inspection photo not found }
   /auth/login:
     post:
       operationId: login
@@ -2701,6 +2760,16 @@ components:
       description: The requested state transition is invalid
       content: { application/json: { schema: { $ref: "#/components/schemas/WorkflowError" } } }
   schemas:
+    InspectionPhotoInput:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary }
+    InspectionPhotoResult:
+      type: object
+      required: [objectPath]
+      properties:
+        objectPath: { type: string, pattern: '^/inspection-photos/[1-9][0-9]*$' }
     AuthUser:
       type: object
       required: [id, username, firstName, lastName, role, roles, active]

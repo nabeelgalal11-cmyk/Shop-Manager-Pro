@@ -128,6 +128,8 @@ export * from "./inspectionItem";
 export * from "./inspectionItemStatus";
 export * from "./inspectionListResponse";
 export * from "./inspectionOverallCondition";
+export * from "./inspectionPhotoInput";
+export * from "./inspectionPhotoResult";
 export * from "./inventoryItem";
 export * from "./inventoryListResponse";
 export * from "./invoice";

@@ -8,6 +8,22 @@
 import * as zod from "zod";
 
 /**
+ * @summary Upload a private inspection photo to existing shop storage
+ */
+export const UploadInspectionPhotoBody = zod.object({
+  file: zod.instanceof(File),
+});
+
+export const GetInspectionPhotoParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const GetPublicInspectionPhotoParams = zod.object({
+  token: zod.coerce.string(),
+  photoPath: zod.coerce.string(),
+});
+
+/**
  * @summary Sign in with optional mobile bearer token issuance
  */
 
