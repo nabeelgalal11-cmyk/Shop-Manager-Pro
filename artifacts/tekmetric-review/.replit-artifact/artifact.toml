@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/tekmetric-review/"
+title = "Tekmetric vs 915motors — Feature Review"
+description = "Read-only, evidence-linked comparison of Tekmetric's documented capabilities against the 915motors codebase, with prioritized feature gaps and a downloadable report. Separate from the shop's operational application; no live customer or shop data."
+version = "1.0.0"
+id = "artifacts/tekmetric-review"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/tekmetric-review/" ]
+localPort = 19153
+
+[services.development]
+run = "pnpm --filter @workspace/tekmetric-review run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tekmetric-review", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/tekmetric-review/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19153"
+BASE_PATH = "/tekmetric-review/"

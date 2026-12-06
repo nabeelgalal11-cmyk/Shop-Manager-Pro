@@ -224,3 +224,17 @@ mtime_ms = 1789532611561
 storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:3e796315-7dd9-499b-921c-ad34c4441228/8ccbedc1-dee4-4614-a33b-0e4d255d94a4/de99fba2-ffa4-4d5b-a132-2ef50d18445d"
 storage_version_token = "1789532618775009"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "a_exBFt-c-T1DdffVke2F"
+uri = "file://generated-artifacts/tekmetric-review/tekmetric-vs-915motors.pdf"
+type = "pdf"
+title = "Tekmetric vs 915motors — Detailed Review"
+description = "12-page written report with a feature matrix, prioritized gaps, build-versus-integrate recommendations, pricing caveats, 18 official sources and app-code evidence. No shop features changed."
+logical_id = "584d33cf-dae0-4b32-8abf-f39b7573ab35"
+content_hash = "sha256:5f48b7c80192374e336470a71ff3eecc3652a1c26231e60d3815431c3037281b"
+size = 30228
+mtime_ms = 1796570105269
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:3e796315-7dd9-499b-921c-ad34c4441228/584d33cf-dae0-4b32-8abf-f39b7573ab35/cea9a9a9-99fa-4ebf-a2f9-08221a42b27e"
+storage_version_token = "1796570111755778"
+content_type = "application/pdf"
