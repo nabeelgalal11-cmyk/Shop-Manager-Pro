@@ -29,6 +29,13 @@ interface AIEstimateResult {
   parts: AIPart[];
   fluids: string[];
   notes: string;
+  provenance?: {
+    source: string;
+    dataType: string;
+    verified: false;
+    generatedAt: string;
+    warning: string;
+  };
 }
 
 interface SavedEstimate {
@@ -239,6 +246,12 @@ export function AIEstimateModal({ open, onClose, vehicles, selectedVehicleId, on
         {/* ── Input panel ── */}
         {!result && (
           <div className="space-y-4 pt-2">
+            <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+              <p className="font-semibold">Verified vehicle service data is not connected</p>
+              <p className="mt-1">
+                AI suggestions are approximate drafts, not OEM or licensed repair data. Manual canned jobs remain available.
+              </p>
+            </div>
             {/* Vehicle */}
             <div className="space-y-1.5">
               <Label>Vehicle</Label>
@@ -309,16 +322,22 @@ export function AIEstimateModal({ open, onClose, vehicles, selectedVehicleId, on
         {result && (
           <div className="space-y-5 pt-2">
             {/* Header banner */}
-            <div className="rounded-md border border-green-200 bg-green-50 px-4 py-3 flex items-center gap-3">
-              <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+            <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 flex items-center gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-700 flex-shrink-0" />
               <div className="flex-1">
-                <p className="font-semibold text-green-800 text-sm">{vehicleLabel}</p>
-                <p className="text-green-700 text-xs">{repair}</p>
+                <p className="font-semibold text-amber-950 text-sm">AI-generated approximation · not verified</p>
+                <p className="text-amber-900 text-xs">{vehicleLabel} · {repair}</p>
+                {result.provenance?.generatedAt && (
+                  <p className="mt-1 text-xs text-amber-800">
+                    Source: {result.provenance.source} · {new Date(result.provenance.generatedAt).toLocaleString()}
+                  </p>
+                )}
               </div>
-              <Button size="sm" variant="ghost" className="text-green-700 h-7" onClick={reset}>
+              <Button size="sm" variant="ghost" className="text-amber-900 h-7" onClick={reset}>
                 <RotateCcw className="h-3.5 w-3.5 mr-1" /> New
               </Button>
             </div>
+            <p className="text-sm text-amber-950">{result.provenance?.warning ?? "Confirm all vehicle fitment, labor, parts, fluids, and prices before applying this draft."}</p>
 
             {/* Labor */}
             <div className="rounded-md border bg-muted/20 p-4">
@@ -336,7 +355,7 @@ export function AIEstimateModal({ open, onClose, vehicles, selectedVehicleId, on
                   <p className="font-bold text-lg">{result.labor_value} hrs</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground text-xs">Est. labor cost</p>
+                  <p className="text-muted-foreground text-xs">AI labor amount</p>
                   <p className="font-bold text-lg text-green-700">
                     ${(result.labor_value * (result.labor_rate ?? 120)).toFixed(0)}
                   </p>

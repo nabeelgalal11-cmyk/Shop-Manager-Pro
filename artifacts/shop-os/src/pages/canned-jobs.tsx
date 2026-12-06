@@ -73,7 +73,9 @@ export default function CannedJobs() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2"><Wrench className="h-7 w-7" /> Canned Jobs</h1>
-          <p className="text-muted-foreground">Reusable service templates — drop into estimates with one click.</p>
+          <p className="text-muted-foreground">
+            Manually maintained templates — verify vehicle fitment, labor, parts, and quantities before use.
+          </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>

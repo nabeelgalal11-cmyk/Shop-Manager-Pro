@@ -57,6 +57,7 @@ export default function VehiclesNew() {
   const createVehicle = useCreateVehicle();
   const createCustomer = useCreateCustomer();
   const [decoding, setDecoding] = useState(false);
+  const [vinDecodeNotice, setVinDecodeNotice] = useState<string | null>(null);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [newCustomer, setNewCustomer] = useState({
     firstName: "",
@@ -76,6 +77,10 @@ export default function VehiclesNew() {
       const r = await fetch(`/api/vin/${encodeURIComponent(vin)}`);
       if (!r.ok) throw new Error((await r.json())?.error || "Decode failed");
       const d = await r.json();
+      setVinDecodeNotice(
+        d.provenance?.warning ??
+          "NHTSA vPIC provides manufacturer-reported identity details only; verify engine and trim before using repair data.",
+      );
       if (d.year) form.setValue("year", d.year, { shouldValidate: true });
       if (d.make) form.setValue("make", d.make, { shouldValidate: true });
       if (d.model) form.setValue("model", d.model, { shouldValidate: true });
@@ -214,12 +219,26 @@ export default function VehiclesNew() {
                   <FormItem>
                     <FormLabel>VIN</FormLabel>
                     <div className="flex gap-2">
-                      <FormControl><Input placeholder="Paste VIN to auto-fill year/make/model" {...field} /></FormControl>
+                      <FormControl>
+                        <Input
+                          placeholder="Paste VIN to auto-fill year/make/model"
+                          {...field}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            setVinDecodeNotice(null);
+                          }}
+                        />
+                      </FormControl>
                       <Button type="button" variant="outline" onClick={decodeVin} disabled={decoding}>
                         {decoding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                         <span className="ml-1 hidden sm:inline">Decode</span>
                       </Button>
                     </div>
+                    {vinDecodeNotice && (
+                      <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950">
+                        NHTSA vPIC identity lookup: {vinDecodeNotice}
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )} />

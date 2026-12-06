@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { requirePermission } from "../lib/auth.js";
+import { createAiDraftProvenance } from "../lib/vehicle-data-provenance.js";
 
 const router: IRouter = Router();
 
@@ -19,7 +20,8 @@ router.post("/", requirePermission("estimates", "create"), async (req, res) => {
 
   const prompt = `You are an expert auto mechanic.
 
-Provide a real-world repair estimate.
+Provide a rough, unverified draft estimate. This is not a lookup from a licensed
+repair-data provider, OEM service information, or a verified parts catalog.
 
 Vehicle: ${year} ${make} ${model}
 Repair: ${repair}
@@ -45,7 +47,8 @@ Rules:
 - estimated_price for each part is approximate OEM/aftermarket price in USD
 - fluids is an array of strings (empty if none needed)
 - notes is a single short sentence about difficulty, access, or warnings
-- Be practical. Consider rust, access difficulty, and real shop conditions.`;
+- Be practical. Consider rust, access difficulty, and real shop conditions.
+- Label every time and price as an approximation; do not claim the values are verified.`;
 
   try {
     if (!gemini) {
@@ -134,7 +137,13 @@ Rules:
       parsed = JSON.parse(match[0]);
     }
 
-    res.json(parsed);
+    res.json({
+      ...parsed,
+      provenance: createAiDraftProvenance(
+        "AI-generated estimate approximation",
+        "Not licensed repair data or an OEM specification. Confirm vehicle/engine fitment, labor, parts, fluid requirements, and prices before use.",
+      ),
+    });
   } catch (err: any) {
     const providerStatus = err?.status ?? err?.response?.status;
     if (providerStatus === 429) {

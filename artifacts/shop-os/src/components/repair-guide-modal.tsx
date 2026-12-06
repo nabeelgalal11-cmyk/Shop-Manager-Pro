@@ -38,6 +38,13 @@ interface RepairGuide {
   steps: RepairStep[];
   safety_notes: string[];
   youtube_queries: string[];
+  provenance?: {
+    source: string;
+    dataType: string;
+    verified: false;
+    generatedAt: string;
+    warning: string;
+  };
 }
 
 interface Props {
@@ -113,6 +120,10 @@ export function RepairGuideModal({
 
         {!guide ? (
           <div className="space-y-4 pt-2">
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+              <p className="font-semibold">No licensed repair-data source is connected</p>
+              <p className="mt-1">This AI guide is a draft. Verify procedures and specifications using manufacturer service information.</p>
+            </div>
             <div className="rounded-md border bg-muted/20 p-3 text-sm">
               <p className="font-medium">{vehicleLabel}</p>
               <p className="text-muted-foreground">
@@ -148,6 +159,17 @@ export function RepairGuideModal({
           </div>
         ) : (
           <div className="space-y-5 pt-2">
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+              <p className="font-semibold">AI-generated repair-guide draft · not verified</p>
+              <p className="mt-1">
+                {guide.provenance?.warning ?? "Verify vehicle fitment, procedures, and specifications using manufacturer service information."}
+              </p>
+              {guide.provenance?.generatedAt && (
+                <p className="mt-1 text-xs">
+                  Source: {guide.provenance.source} · {new Date(guide.provenance.generatedAt).toLocaleString()}
+                </p>
+              )}
+            </div>
             <div className="rounded-md border border-blue-200 bg-blue-50 p-4">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />

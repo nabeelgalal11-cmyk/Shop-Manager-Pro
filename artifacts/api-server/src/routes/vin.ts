@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { createNhtsaIdentityProvenance } from "../lib/vehicle-data-provenance.js";
 
 const router: IRouter = Router();
 
@@ -37,6 +38,7 @@ router.get("/:vin", async (req, res) => {
       manufacturer: r.Manufacturer || undefined,
       plantCountry: r.PlantCountry || undefined,
       gvwr: r.GVWR || undefined,
+      provenance: createNhtsaIdentityProvenance(),
     };
     if (errorCode && errorCode !== "0") {
       return res.json({ ...decoded, warning: r.ErrorText || "VIN partially decoded" });

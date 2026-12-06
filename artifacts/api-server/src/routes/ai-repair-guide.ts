@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
 import { requirePermission } from "../lib/auth.js";
+import { createAiDraftProvenance } from "../lib/vehicle-data-provenance.js";
 
 const router: IRouter = Router();
 
@@ -131,7 +132,13 @@ Rules:
       parsed = JSON.parse(match[0]);
     }
 
-    res.json(parsed);
+    res.json({
+      ...parsed,
+      provenance: createAiDraftProvenance(
+        "AI-generated repair-guide draft",
+        "Not a verified repair procedure. Confirm vehicle/engine fitment and all specifications using the manufacturer's service information before work.",
+      ),
+    });
   } catch (error: any) {
     const providerStatus = error?.status ?? error?.response?.status;
     if (providerStatus === 429) {
