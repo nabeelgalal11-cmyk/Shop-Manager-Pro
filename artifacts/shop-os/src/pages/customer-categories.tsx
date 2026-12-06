@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2, Tags } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/hooks/useAuth";
 
 const API = "/api/customer-categories";
 
@@ -27,20 +28,31 @@ interface Category {
   description: string | null;
   laborRate: string;
   partsMarkup: string;
+  minimumMarginPct: string;
   customerCount: number;
 }
 
-const defaultForm = { name: "", description: "", laborRate: "120", partsMarkup: "0" };
+const defaultForm = { name: "", description: "", laborRate: "120", partsMarkup: "0", minimumMarginPct: "0" };
 
 export default function CustomerCategories() {
   const qc = useQueryClient();
+  const { can } = useAuth();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState(defaultForm);
+  const [pricingCategory, setPricingCategory] = useState<Category | null>(null);
+  const [partForm, setPartForm] = useState({ minCost: "0", maxCostExclusive: "", markupPct: "0", minimumMarginPct: "0", effectiveFrom: new Date().toISOString().slice(0, 10), effectiveTo: "" });
+  const [laborForm, setLaborForm] = useState({ hourlyRate: "120", minimumMarginPct: "0", effectiveFrom: new Date().toISOString().slice(0, 10), effectiveTo: "" });
 
   const { data = [], isLoading } = useQuery<Category[]>({
     queryKey: [API],
     queryFn: () => apiFetch(API),
+  });
+  const rulesUrl = pricingCategory ? `${API}/${pricingCategory.id}/pricing-rules` : "";
+  const { data: rules, isLoading: rulesLoading } = useQuery<{ parts: any[]; labor: any[] }>({
+    queryKey: [rulesUrl],
+    queryFn: () => apiFetch(rulesUrl),
+    enabled: !!pricingCategory,
   });
 
   const save = useMutation({
@@ -55,6 +67,40 @@ export default function CustomerCategories() {
     mutationFn: (id: number) => apiFetch(`${API}/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [API] }),
   });
+  const addPartRule = useMutation({
+    mutationFn: () => apiFetch(`${API}/${pricingCategory!.id}/parts-pricing-rules`, {
+      method: "POST",
+      body: JSON.stringify({
+        ...partForm,
+        maxCostExclusive: partForm.maxCostExclusive || null,
+        effectiveTo: partForm.effectiveTo || null,
+        minCost: Number(partForm.minCost),
+        markupPct: Number(partForm.markupPct),
+        minimumMarginPct: Number(partForm.minimumMarginPct),
+      }),
+    }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [rulesUrl] });
+      setPartForm((form) => ({ ...form, minCost: form.maxCostExclusive || "0", maxCostExclusive: "" }));
+    },
+  });
+  const addLaborRule = useMutation({
+    mutationFn: () => apiFetch(`${API}/${pricingCategory!.id}/labor-pricing-rules`, {
+      method: "POST",
+      body: JSON.stringify({
+        ...laborForm,
+        effectiveTo: laborForm.effectiveTo || null,
+        hourlyRate: Number(laborForm.hourlyRate),
+        minimumMarginPct: Number(laborForm.minimumMarginPct),
+      }),
+    }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [rulesUrl] }),
+  });
+  const deleteRule = useMutation({
+    mutationFn: ({ kind, id }: { kind: "parts" | "labor"; id: number }) =>
+      apiFetch(`${API}/${pricingCategory!.id}/${kind}-pricing-rules/${id}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [rulesUrl] }),
+  });
 
   function openNew() {
     setEditing(null);
@@ -64,7 +110,7 @@ export default function CustomerCategories() {
 
   function openEdit(cat: Category) {
     setEditing(cat);
-    setForm({ name: cat.name, description: cat.description || "", laborRate: cat.laborRate, partsMarkup: cat.partsMarkup });
+    setForm({ name: cat.name, description: cat.description || "", laborRate: cat.laborRate, partsMarkup: cat.partsMarkup, minimumMarginPct: cat.minimumMarginPct || "0" });
     setOpen(true);
   }
 
@@ -72,7 +118,7 @@ export default function CustomerCategories() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    save.mutate({ ...form, laborRate: Number(form.laborRate), partsMarkup: Number(form.partsMarkup) });
+    save.mutate({ ...form, laborRate: Number(form.laborRate), partsMarkup: Number(form.partsMarkup), minimumMarginPct: Number(form.minimumMarginPct) });
   }
 
   return (
@@ -99,7 +145,7 @@ export default function CustomerCategories() {
                 {cat.name}
               </p>
               <p className="text-2xl font-bold mt-1">${Number(cat.laborRate).toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/hr</span></p>
-              <p className="text-xs text-muted-foreground mt-1">{Number(cat.partsMarkup)}% parts markup · {cat.customerCount} customers</p>
+              <p className="text-xs text-muted-foreground mt-1">{Number(cat.partsMarkup)}% parts markup · {Number(cat.minimumMarginPct)}% minimum margin · {cat.customerCount} customers</p>
             </CardContent>
           </Card>
         ))}
@@ -123,15 +169,16 @@ export default function CustomerCategories() {
                 <TableHead>Description</TableHead>
                 <TableHead>Labor Rate</TableHead>
                 <TableHead>Parts Markup</TableHead>
+                <TableHead>Minimum Margin</TableHead>
                 <TableHead>Customers</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
               ) : data.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No categories found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No categories found.</TableCell></TableRow>
               ) : data.map(cat => (
                 <TableRow key={cat.id} className="hover:bg-muted/50">
                   <TableCell className="font-medium">{cat.name}</TableCell>
@@ -142,9 +189,13 @@ export default function CustomerCategories() {
                   <TableCell>
                     <Badge variant="outline">{Number(cat.partsMarkup)}%</Badge>
                   </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{Number(cat.minimumMarginPct)}%</Badge>
+                  </TableCell>
                   <TableCell>{cat.customerCount}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setPricingCategory(cat)}>Pricing rules</Button>
                       <Button size="sm" variant="ghost" onClick={() => openEdit(cat)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -212,9 +263,21 @@ export default function CustomerCategories() {
                   onChange={e => setForm(p => ({ ...p, partsMarkup: e.target.value }))}
                 />
               </div>
+                <div className="space-y-2 col-span-2">
+                  <Label>Minimum Estimate Margin (%)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    required
+                    value={form.minimumMarginPct}
+                    onChange={e => setForm(p => ({ ...p, minimumMarginPct: e.target.value }))}
+                  />
+                </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Labor rate and parts markup will be automatically applied when creating estimates and invoices for customers in this category.
+              These are fallback prices when no effective-dated rule matches. The minimum margin is a warning threshold for draft estimates.
             </p>
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={closeDialog}>Cancel</Button>
@@ -223,6 +286,69 @@ export default function CustomerCategories() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!pricingCategory} onOpenChange={(value) => !value && setPricingCategory(null)}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{pricingCategory?.name} pricing rules</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Rule dates use an inclusive start and exclusive end. Part cost bands include the minimum and exclude the maximum. Overlapping rules are rejected.
+          </p>
+          {rulesLoading ? <p className="py-4 text-sm text-muted-foreground">Loading pricing rules…</p> : (
+            <div className="space-y-6">
+              <section className="space-y-3">
+                <h3 className="font-semibold">Parts cost bands</h3>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <Input aria-label="Minimum cost inclusive" type="number" min="0" step="0.01" value={partForm.minCost} onChange={e => setPartForm(f => ({ ...f, minCost: e.target.value }))} placeholder="Min cost" />
+                  <Input aria-label="Maximum cost exclusive" type="number" min="0" step="0.01" value={partForm.maxCostExclusive} onChange={e => setPartForm(f => ({ ...f, maxCostExclusive: e.target.value }))} placeholder="Max cost (optional)" />
+                  <Input aria-label="Parts markup percent" type="number" min="0" step="0.01" value={partForm.markupPct} onChange={e => setPartForm(f => ({ ...f, markupPct: e.target.value }))} placeholder="Markup %" />
+                  <Input aria-label="Rule minimum margin percent" type="number" min="0" max="100" step="0.01" value={partForm.minimumMarginPct} onChange={e => setPartForm(f => ({ ...f, minimumMarginPct: e.target.value }))} placeholder="Minimum margin %" />
+                  <Input aria-label="Parts rule effective from" type="date" value={partForm.effectiveFrom} onChange={e => setPartForm(f => ({ ...f, effectiveFrom: e.target.value }))} />
+                  <Input aria-label="Parts rule effective to" type="date" value={partForm.effectiveTo} onChange={e => setPartForm(f => ({ ...f, effectiveTo: e.target.value }))} />
+                </div>
+                <Button type="button" disabled={!can("customer_categories", "edit") || addPartRule.isPending} onClick={() => addPartRule.mutate()}>
+                  Add parts band
+                </Button>
+                {addPartRule.isError && <p role="alert" className="text-sm text-destructive">{addPartRule.error.message}</p>}
+                <div className="space-y-2">
+                  {(rules?.parts ?? []).map((rule) => (
+                    <div key={rule.id} className="flex items-center justify-between gap-3 rounded border p-2 text-sm">
+                      <span>${Number(rule.minCost).toFixed(2)}–{rule.maxCostExclusive == null ? "∞" : `$${Number(rule.maxCostExclusive).toFixed(2)} exclusive`} · {Number(rule.markupPct)}% markup · {Number(rule.minimumMarginPct)}% min margin · {rule.effectiveFrom} to {rule.effectiveTo ?? "open"}</span>
+                      {can("customer_categories", "edit") && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteRule.mutate({ kind: "parts", id: rule.id })}>Remove</Button>}
+                    </div>
+                  ))}
+                  {!rules?.parts?.length && <p className="text-sm text-muted-foreground">No cost bands; the category fallback markup applies.</p>}
+                </div>
+              </section>
+              <section className="space-y-3 border-t pt-5">
+                <h3 className="font-semibold">Labor rates</h3>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Input aria-label="Labor hourly rate" type="number" min="0" step="0.01" value={laborForm.hourlyRate} onChange={e => setLaborForm(f => ({ ...f, hourlyRate: e.target.value }))} placeholder="Rate / hour" />
+                  <Input aria-label="Labor minimum margin percent" type="number" min="0" max="100" step="0.01" value={laborForm.minimumMarginPct} onChange={e => setLaborForm(f => ({ ...f, minimumMarginPct: e.target.value }))} placeholder="Minimum margin %" />
+                  <Input aria-label="Labor effective from" type="date" value={laborForm.effectiveFrom} onChange={e => setLaborForm(f => ({ ...f, effectiveFrom: e.target.value }))} />
+                  <Input aria-label="Labor effective to" type="date" value={laborForm.effectiveTo} onChange={e => setLaborForm(f => ({ ...f, effectiveTo: e.target.value }))} />
+                </div>
+                <Button type="button" disabled={!can("customer_categories", "edit") || addLaborRule.isPending} onClick={() => addLaborRule.mutate()}>
+                  Add labor rate
+                </Button>
+                {addLaborRule.isError && <p role="alert" className="text-sm text-destructive">{addLaborRule.error.message}</p>}
+                <div className="space-y-2">
+                  {(rules?.labor ?? []).map((rule) => (
+                    <div key={rule.id} className="flex items-center justify-between gap-3 rounded border p-2 text-sm">
+                      <span>${Number(rule.hourlyRate).toFixed(2)}/hr · {Number(rule.minimumMarginPct)}% min margin · {rule.effectiveFrom} to {rule.effectiveTo ?? "open"}</span>
+                      {can("customer_categories", "edit") && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteRule.mutate({ kind: "labor", id: rule.id })}>Remove</Button>}
+                    </div>
+                  ))}
+                  {!rules?.labor?.length && <p className="text-sm text-muted-foreground">No dated labor rates; the category fallback applies.</p>}
+                </div>
+              </section>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPricingCategory(null)}>Close</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

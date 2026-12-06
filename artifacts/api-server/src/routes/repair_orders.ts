@@ -8,6 +8,7 @@ import {
   replaceDraftItems, resendRevision, sendRevision, updateIntake,
   carryForwardDeclinedWork, getDeclinedWorkHistory, listDeclinedWork, updateDeclinedWork,
 } from "../lib/repair-workflow.js";
+import { applyEstimatePricing, getEstimatePricingReview } from "../lib/estimate-pricing.js";
 
 const router: IRouter = Router();
 const id = (raw: string | string[] | undefined) => Number(Array.isArray(raw) ? raw[0] : raw);
@@ -209,13 +210,29 @@ router.put("/revisions/:revisionId/items", requirePermission("estimates", "edit"
     res.json(await replaceDraftItems(revisionId, req.body.items ?? [], user.id));
   } catch (error) { sendError(res, error); }
 });
+router.get("/revisions/:revisionId/pricing-review", requirePermission("estimates", "view"), async (req, res): Promise<void> => {
+  try {
+    const revisionId = id(req.params.revisionId);
+    await requireCommercialRevisionAccess(req, revisionId);
+    res.json(await getEstimatePricingReview(revisionId));
+  } catch (error) { sendError(res, error); }
+});
+router.post("/revisions/:revisionId/pricing-apply", requirePermission("estimates", "edit"), async (req, res): Promise<void> => {
+  try {
+    const user = getUser(req)!;
+    if (!user.roles.some((role) => ["admin", "manager", "advisor"].includes(role))) throw new WorkflowError("Only advisors or managers may apply estimate pricing", 403);
+    const revisionId = id(req.params.revisionId);
+    await requireCommercialRevisionAccess(req, revisionId);
+    res.json(await applyEstimatePricing(revisionId, user.id));
+  } catch (error) { sendError(res, error); }
+});
 router.post("/revisions/:revisionId/send", requirePermission("estimates", "edit"), async (req, res): Promise<void> => {
   try {
     const user = getUser(req)!;
     if (!user.roles.some((role) => ["admin", "manager", "advisor"].includes(role))) throw new WorkflowError("Only advisors or managers may send revisions", 403);
     const revisionId = id(req.params.revisionId);
     await requireCommercialRevisionAccess(req, revisionId);
-    res.json(await sendRevision(revisionId, user.id));
+    res.json(await sendRevision(revisionId, user.id, req.body?.marginOverrideReason));
   } catch (error) { sendError(res, error); }
 });
 router.post("/revisions/:revisionId/resend", requirePermission("estimates", "edit"), async (req, res): Promise<void> => {

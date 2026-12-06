@@ -17,11 +17,11 @@ import {
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { escapeHtml, sendTemplatedEmail } from "./email.js";
 import { getShopDocumentInfo } from "./shop-settings.js";
+import { WorkflowError } from "./workflow-error.js";
+export { WorkflowError } from "./workflow-error.js";
+import { snapshotEstimatePricing } from "./estimate-pricing.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-export class WorkflowError extends Error {
-  constructor(message: string, readonly status = 400) { super(message); }
-}
 const cents = (value: unknown): bigint => {
   const text = String(value ?? "").trim();
   if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new WorkflowError("Invalid money value");
@@ -275,7 +275,14 @@ export async function replaceDraftItems(revisionId: number, items: DraftItem[], 
     );
     await tx.delete(estimateItemsTable).where(eq(estimateItemsTable.estimateRevisionId, revisionId));
     if (items.length) await tx.insert(estimateItemsTable).values(items.map((item) => ({ ...item, discountCode: item.kind === "discount" ? item.discountCode?.trim().toUpperCase() || null : null, priceIncludesTax: item.kind === "part" && item.priceIncludesTax === true, estimateRevisionId: revisionId, quantity: quantity(milli(item.quantity)), unitPrice: money(cents(item.unitPrice)), unitCost: item.unitCost == null ? null : money(cents(item.unitCost)), estimatedHours: item.estimatedHours == null ? null : String(item.estimatedHours) })));
-    const [updated] = await tx.update(estimateRevisionsTable).set({ taxRateBps, subtotal: money(totals.subtotalCents), taxAmount: money(totals.taxCents), total: money(totals.totalCents), updatedAt: new Date() }).where(eq(estimateRevisionsTable.id, revisionId)).returning();
+    const [updated] = await tx.update(estimateRevisionsTable).set({
+      taxRateBps,
+      subtotal: money(totals.subtotalCents),
+      taxAmount: money(totals.taxCents),
+      total: money(totals.totalCents),
+      pricingSnapshot: null,
+      updatedAt: new Date(),
+    }).where(eq(estimateRevisionsTable.id, revisionId)).returning();
     await event(tx, revision.repairOrderId, "note_added", actorId, { revisionId, itemCount: items.length });
     return updated;
   });
@@ -328,7 +335,7 @@ async function sendEstimateEmail(revision: {
   }
 }
 
-export async function sendRevision(revisionId: number, actorId: number) {
+export async function sendRevision(revisionId: number, actorId: number, overrideReason?: string) {
   const revision = await db.transaction(async (tx) => {
     const [revision] = await tx.select().from(estimateRevisionsTable).where(eq(estimateRevisionsTable.id, revisionId)).for("update");
     if (!revision) throw new WorkflowError("Revision not found", 404);
@@ -341,10 +348,52 @@ export async function sendRevision(revisionId: number, actorId: number) {
     if (!items.length) throw new WorkflowError("A revision needs at least one item");
     if (sent.length) throw new WorkflowError("Only one revision may await a decision", 409);
     if (!ro || !canTransitionRepairOrder(ro.status, "awaiting_approval")) throw new WorkflowError("Repair order cannot await approval", 409);
+    const pricing = await snapshotEstimatePricing(revisionId);
+    const reason = typeof overrideReason === "string" ? overrideReason.trim() : "";
+    let marginOverride: { reason: string; at: Date } | null = null;
+    if (pricing.belowMinimum) {
+      const [actor] = await tx.select({ roles: employeesTable.roles }).from(employeesTable).where(eq(employeesTable.id, actorId));
+      if (!actor?.roles.some((role) => role === "admin" || role === "manager")) {
+        throw new WorkflowError(
+          `Projected margin ${pricing.projectedMarginPct}% is below the ${pricing.minimumMarginPct}% minimum. A manager must send it with an override reason.`,
+          403,
+        );
+      }
+      if (reason.length < 5 || reason.length > 500) {
+        throw new WorkflowError("A manager override reason of 5 to 500 characters is required");
+      }
+      marginOverride = { reason, at: new Date() };
+    } else if (reason) {
+      throw new WorkflowError("An override reason is only accepted when the estimate is below its minimum margin");
+    }
+    const pricingLines = Array.isArray((pricing as any).lines) ? (pricing as any).lines : [];
+    for (const line of pricingLines) {
+      if (line.unitCost != null) {
+        await tx.update(estimateItemsTable).set({ unitCost: String(line.unitCost) })
+          .where(and(eq(estimateItemsTable.id, Number(line.id)), eq(estimateItemsTable.estimateRevisionId, revisionId)));
+      }
+    }
     const token = randomBytes(32).toString("base64url");
-    const [updated] = await tx.update(estimateRevisionsTable).set({ status: "sent", publicToken: token, sentAt: new Date(), updatedAt: new Date() }).where(eq(estimateRevisionsTable.id, revisionId)).returning();
+    const [updated] = await tx.update(estimateRevisionsTable).set({
+      status: "sent",
+      publicToken: token,
+      sentAt: new Date(),
+      pricingSnapshot: pricing,
+      marginOverrideReason: marginOverride?.reason ?? null,
+      marginOverrideById: marginOverride ? actorId : null,
+      marginOverrideAt: marginOverride?.at ?? null,
+      updatedAt: new Date(),
+    }).where(eq(estimateRevisionsTable.id, revisionId)).returning();
     await tx.update(repairOrdersTable).set({ status: "awaiting_approval", version: ro.version + 1, updatedAt: new Date() }).where(eq(repairOrdersTable.id, ro.id));
-    await event(tx, ro.id, revision.kind === "supplement" ? "supplement_sent" : "estimate_sent", actorId, { revisionId, priorOperationalStatus: revision.kind === "supplement" ? ro.status : null });
+    await event(tx, ro.id, revision.kind === "supplement" ? "supplement_sent" : "estimate_sent", actorId, {
+      revisionId,
+      priorOperationalStatus: revision.kind === "supplement" ? ro.status : null,
+      ...(marginOverride ? {
+        marginOverrideReason: marginOverride.reason,
+        projectedMarginPct: pricing.projectedMarginPct,
+        minimumMarginPct: pricing.minimumMarginPct,
+      } : {}),
+    });
     return updated;
   });
   const email = await sendEstimateEmail(revision);

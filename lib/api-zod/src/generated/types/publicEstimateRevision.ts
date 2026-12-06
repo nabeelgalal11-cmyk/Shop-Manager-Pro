@@ -5,10 +5,10 @@
  * ShopOS Auto Repair Management API
  * OpenAPI spec version: 0.1.0
  */
-import type { EstimateItem } from "./estimateItem";
+import type { PublicEstimateItem } from "./publicEstimateItem";
 import type { PublicEstimateRevisionRevision } from "./publicEstimateRevisionRevision";
 
 export interface PublicEstimateRevision {
   revision: PublicEstimateRevisionRevision;
-  items: EstimateItem[];
+  items: PublicEstimateItem[];
 }

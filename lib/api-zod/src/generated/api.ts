@@ -160,6 +160,230 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary List customer pricing categories
+ */
+export const ListCustomerCategoriesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  laborRate: zod.string().describe("Fallback labor sell rate per hour."),
+  partsMarkup: zod.string().describe("Fallback parts markup percentage."),
+  minimumMarginPct: zod.string().describe("Estimate warning threshold."),
+  createdAt: zod.coerce.date().optional(),
+  updatedAt: zod.coerce.date().optional(),
+  customerCount: zod.number().optional(),
+});
+export const ListCustomerCategoriesResponse = zod.array(
+  ListCustomerCategoriesResponseItem,
+);
+
+/**
+ * @summary Create a customer pricing category
+ */
+
+export const createCustomerCategoryBodyLaborRateMin = 0;
+
+export const createCustomerCategoryBodyPartsMarkupMin = 0;
+export const createCustomerCategoryBodyPartsMarkupMax = 1000;
+
+export const createCustomerCategoryBodyMinimumMarginPctMin = 0;
+export const createCustomerCategoryBodyMinimumMarginPctMax = 100;
+
+export const CreateCustomerCategoryBody = zod.object({
+  name: zod.string().min(1),
+  description: zod.string().nullish(),
+  laborRate: zod.number().min(createCustomerCategoryBodyLaborRateMin),
+  partsMarkup: zod
+    .number()
+    .min(createCustomerCategoryBodyPartsMarkupMin)
+    .max(createCustomerCategoryBodyPartsMarkupMax),
+  minimumMarginPct: zod
+    .number()
+    .min(createCustomerCategoryBodyMinimumMarginPctMin)
+    .max(createCustomerCategoryBodyMinimumMarginPctMax),
+});
+
+/**
+ * @summary Get a customer pricing category
+ */
+
+export const GetCustomerCategoryParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const GetCustomerCategoryResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  laborRate: zod.string().describe("Fallback labor sell rate per hour."),
+  partsMarkup: zod.string().describe("Fallback parts markup percentage."),
+  minimumMarginPct: zod.string().describe("Estimate warning threshold."),
+  createdAt: zod.coerce.date().optional(),
+  updatedAt: zod.coerce.date().optional(),
+  customerCount: zod.number().optional(),
+});
+
+/**
+ * @summary Update category defaults and minimum margin
+ */
+
+export const UpdateCustomerCategoryParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const updateCustomerCategoryBodyLaborRateMin = 0;
+
+export const updateCustomerCategoryBodyPartsMarkupMin = 0;
+export const updateCustomerCategoryBodyPartsMarkupMax = 1000;
+
+export const updateCustomerCategoryBodyMinimumMarginPctMin = 0;
+export const updateCustomerCategoryBodyMinimumMarginPctMax = 100;
+
+export const UpdateCustomerCategoryBody = zod.object({
+  name: zod.string().min(1),
+  description: zod.string().nullish(),
+  laborRate: zod.number().min(updateCustomerCategoryBodyLaborRateMin),
+  partsMarkup: zod
+    .number()
+    .min(updateCustomerCategoryBodyPartsMarkupMin)
+    .max(updateCustomerCategoryBodyPartsMarkupMax),
+  minimumMarginPct: zod
+    .number()
+    .min(updateCustomerCategoryBodyMinimumMarginPctMin)
+    .max(updateCustomerCategoryBodyMinimumMarginPctMax),
+});
+
+export const UpdateCustomerCategoryResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  laborRate: zod.string().describe("Fallback labor sell rate per hour."),
+  partsMarkup: zod.string().describe("Fallback parts markup percentage."),
+  minimumMarginPct: zod.string().describe("Estimate warning threshold."),
+  createdAt: zod.coerce.date().optional(),
+  updatedAt: zod.coerce.date().optional(),
+  customerCount: zod.number().optional(),
+});
+
+/**
+ * @summary Delete a customer pricing category
+ */
+
+export const DeleteCustomerCategoryParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+/**
+ * @summary List effective-dated category pricing rules
+ */
+
+export const GetCustomerCategoryPricingRulesParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const GetCustomerCategoryPricingRulesResponse = zod.object({
+  parts: zod.array(
+    zod.object({
+      id: zod.number(),
+      categoryId: zod.number(),
+      minCost: zod.string(),
+      maxCostExclusive: zod.string().nullish(),
+      markupPct: zod.string(),
+      minimumMarginPct: zod.string(),
+      effectiveFrom: zod.coerce.date(),
+      effectiveTo: zod.coerce.date().nullish(),
+    }),
+  ),
+  labor: zod.array(
+    zod.object({
+      id: zod.number(),
+      categoryId: zod.number(),
+      hourlyRate: zod.string(),
+      minimumMarginPct: zod.string(),
+      effectiveFrom: zod.coerce.date(),
+      effectiveTo: zod.coerce.date().nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Add an effective-dated part cost band
+ */
+
+export const CreatePartsPricingRuleParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const createPartsPricingRuleBodyMinCostMin = 0;
+
+export const createPartsPricingRuleBodyMaxCostExclusiveMin = 0;
+
+export const createPartsPricingRuleBodyMarkupPctMin = 0;
+export const createPartsPricingRuleBodyMarkupPctMax = 1000;
+
+export const createPartsPricingRuleBodyMinimumMarginPctMin = 0;
+export const createPartsPricingRuleBodyMinimumMarginPctMax = 100;
+
+export const CreatePartsPricingRuleBody = zod.object({
+  minCost: zod.number().min(createPartsPricingRuleBodyMinCostMin),
+  maxCostExclusive: zod
+    .number()
+    .min(createPartsPricingRuleBodyMaxCostExclusiveMin)
+    .nullish(),
+  markupPct: zod
+    .number()
+    .min(createPartsPricingRuleBodyMarkupPctMin)
+    .max(createPartsPricingRuleBodyMarkupPctMax),
+  minimumMarginPct: zod
+    .number()
+    .min(createPartsPricingRuleBodyMinimumMarginPctMin)
+    .max(createPartsPricingRuleBodyMinimumMarginPctMax),
+  effectiveFrom: zod.coerce.date(),
+  effectiveTo: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary Remove a parts pricing rule
+ */
+
+export const DeletePartsPricingRuleParams = zod.object({
+  id: zod.coerce.number().min(1),
+  ruleId: zod.coerce.number().min(1),
+});
+
+/**
+ * @summary Add an effective-dated labor rate
+ */
+
+export const CreateLaborPricingRuleParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const createLaborPricingRuleBodyHourlyRateMin = 0;
+
+export const createLaborPricingRuleBodyMinimumMarginPctMin = 0;
+export const createLaborPricingRuleBodyMinimumMarginPctMax = 100;
+
+export const CreateLaborPricingRuleBody = zod.object({
+  hourlyRate: zod.number().min(createLaborPricingRuleBodyHourlyRateMin),
+  minimumMarginPct: zod
+    .number()
+    .min(createLaborPricingRuleBodyMinimumMarginPctMin)
+    .max(createLaborPricingRuleBodyMinimumMarginPctMax),
+  effectiveFrom: zod.coerce.date(),
+  effectiveTo: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary Remove a labor pricing rule
+ */
+
+export const DeleteLaborPricingRuleParams = zod.object({
+  id: zod.coerce.number().min(1),
+  ruleId: zod.coerce.number().min(1),
+});
+
+/**
  * @summary List customers
  */
 export const getCustomersQueryPageDefault = 1;
@@ -814,6 +1038,10 @@ export const GetEstimatesResponseItem = zod.object({
   notes: zod.string().nullish(),
   customerSnapshot: zod.record(zod.string(), zod.unknown()),
   vehicleSnapshot: zod.record(zod.string(), zod.unknown()),
+  pricingSnapshot: zod.record(zod.string(), zod.unknown()).nullish(),
+  marginOverrideReason: zod.string().nullish(),
+  marginOverrideById: zod.number().nullish(),
+  marginOverrideAt: zod.coerce.date().nullish(),
   subtotal: zod.string(),
   taxRateBps: zod
     .number()
@@ -897,6 +1125,10 @@ export const GetEstimateResponse = zod
     notes: zod.string().nullish(),
     customerSnapshot: zod.record(zod.string(), zod.unknown()),
     vehicleSnapshot: zod.record(zod.string(), zod.unknown()),
+    pricingSnapshot: zod.record(zod.string(), zod.unknown()).nullish(),
+    marginOverrideReason: zod.string().nullish(),
+    marginOverrideById: zod.number().nullish(),
+    marginOverrideAt: zod.coerce.date().nullish(),
     subtotal: zod.string(),
     taxRateBps: zod
       .number()
@@ -1613,6 +1845,10 @@ export const GetRepairOrderResponse = zod.object({
         notes: zod.string().nullish(),
         customerSnapshot: zod.record(zod.string(), zod.unknown()),
         vehicleSnapshot: zod.record(zod.string(), zod.unknown()),
+        pricingSnapshot: zod.record(zod.string(), zod.unknown()).nullish(),
+        marginOverrideReason: zod.string().nullish(),
+        marginOverrideById: zod.number().nullish(),
+        marginOverrideAt: zod.coerce.date().nullish(),
         subtotal: zod.string(),
         taxRateBps: zod
           .number()
@@ -2390,6 +2626,10 @@ export const ReplaceEstimateRevisionDraftItemsResponse = zod.object({
   notes: zod.string().nullish(),
   customerSnapshot: zod.record(zod.string(), zod.unknown()),
   vehicleSnapshot: zod.record(zod.string(), zod.unknown()),
+  pricingSnapshot: zod.record(zod.string(), zod.unknown()).nullish(),
+  marginOverrideReason: zod.string().nullish(),
+  marginOverrideById: zod.number().nullish(),
+  marginOverrideAt: zod.coerce.date().nullish(),
   subtotal: zod.string(),
   taxRateBps: zod
     .number()
@@ -2409,6 +2649,17 @@ export const ReplaceEstimateRevisionDraftItemsResponse = zod.object({
  */
 export const SendEstimateRevisionParams = zod.object({
   revisionId: zod.coerce.number(),
+});
+
+export const sendEstimateRevisionBodyMarginOverrideReasonMin = 5;
+export const sendEstimateRevisionBodyMarginOverrideReasonMax = 500;
+
+export const SendEstimateRevisionBody = zod.object({
+  marginOverrideReason: zod
+    .string()
+    .min(sendEstimateRevisionBodyMarginOverrideReasonMin)
+    .max(sendEstimateRevisionBodyMarginOverrideReasonMax)
+    .optional(),
 });
 
 export const sendEstimateRevisionResponseOneTaxRateBpsMin = 0;
@@ -2431,6 +2682,10 @@ export const SendEstimateRevisionResponse = zod
     notes: zod.string().nullish(),
     customerSnapshot: zod.record(zod.string(), zod.unknown()),
     vehicleSnapshot: zod.record(zod.string(), zod.unknown()),
+    pricingSnapshot: zod.record(zod.string(), zod.unknown()).nullish(),
+    marginOverrideReason: zod.string().nullish(),
+    marginOverrideById: zod.number().nullish(),
+    marginOverrideAt: zod.coerce.date().nullish(),
     subtotal: zod.string(),
     taxRateBps: zod
       .number()
@@ -2450,6 +2705,190 @@ export const SendEstimateRevisionResponse = zod
       emailError: zod.string().nullable(),
       emailProvider: zod.string().nullable(),
     }),
+  );
+
+/**
+ * @summary Preview estimate costs, category prices, and margin
+ */
+export const GetEstimatePricingReviewParams = zod.object({
+  revisionId: zod.coerce.number(),
+});
+
+export const getEstimatePricingReviewResponseItemsItemDiscountCodeMax = 64;
+
+export const getEstimatePricingReviewResponseItemsItemQuantityRegExp =
+  new RegExp("^\\d+(\\.\\d{1,3})?$");
+export const getEstimatePricingReviewResponseItemsItemUnitPriceRegExp =
+  new RegExp("^\\d+(\\.\\d{1,2})?$");
+
+export const GetEstimatePricingReviewResponse = zod
+  .object({
+    revisionId: zod.number().optional(),
+    category: zod
+      .union([
+        zod.object({
+          id: zod.number(),
+          name: zod.string(),
+          description: zod.string().nullish(),
+          laborRate: zod
+            .string()
+            .describe("Fallback labor sell rate per hour."),
+          partsMarkup: zod
+            .string()
+            .describe("Fallback parts markup percentage."),
+          minimumMarginPct: zod
+            .string()
+            .describe("Estimate warning threshold."),
+          createdAt: zod.coerce.date().optional(),
+          updatedAt: zod.coerce.date().optional(),
+          customerCount: zod.number().optional(),
+        }),
+        zod.null(),
+      ])
+      .optional(),
+    pricingDate: zod.coerce.date().optional(),
+    minimumMarginPct: zod.number().optional(),
+    netRevenue: zod.string().optional(),
+    knownCosts: zod.string().optional(),
+    projectedGrossProfit: zod.string().optional(),
+    projectedMarginPct: zod.number().nullish(),
+    knownCostMarginPct: zod.number().nullish(),
+    marginComplete: zod.boolean().optional(),
+    belowMinimum: zod.boolean().optional(),
+    missingCosts: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+    lines: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+    totals: zod.record(zod.string(), zod.unknown()).optional(),
+    items: zod
+      .array(
+        zod.object({
+          id: zod.number(),
+          estimateRevisionId: zod.number(),
+          position: zod.number().min(1),
+          kind: zod.enum(["part", "labor", "fee", "discount"]),
+          description: zod.string(),
+          discountCode: zod
+            .string()
+            .max(getEstimatePricingReviewResponseItemsItemDiscountCodeMax)
+            .nullish()
+            .describe("Optional code attached to a discount line."),
+          quantity: zod
+            .string()
+            .regex(getEstimatePricingReviewResponseItemsItemQuantityRegExp),
+          unitPrice: zod
+            .string()
+            .regex(getEstimatePricingReviewResponseItemsItemUnitPriceRegExp),
+          priceIncludesTax: zod
+            .boolean()
+            .optional()
+            .describe(
+              "For part items, the entered price already includes tax and is excluded from the tax calculation.",
+            ),
+          unitCost: zod.string().nullish(),
+          inventoryItemId: zod.number().nullish(),
+          estimatedHours: zod.string().nullish(),
+          warrantyMonths: zod.number().nullish(),
+          warrantyMiles: zod.number().nullish(),
+        }),
+      )
+      .optional(),
+    historicalSnapshotAvailable: zod.boolean().optional(),
+    message: zod.string().optional(),
+  })
+  .describe(
+    "Estimate margin projection; all monetary output values are decimal strings.",
+  );
+
+/**
+ * @summary Apply effective category prices to a draft estimate
+ */
+export const ApplyEstimatePricingParams = zod.object({
+  revisionId: zod.coerce.number(),
+});
+
+export const applyEstimatePricingResponseItemsItemDiscountCodeMax = 64;
+
+export const applyEstimatePricingResponseItemsItemQuantityRegExp = new RegExp(
+  "^\\d+(\\.\\d{1,3})?$",
+);
+export const applyEstimatePricingResponseItemsItemUnitPriceRegExp = new RegExp(
+  "^\\d+(\\.\\d{1,2})?$",
+);
+
+export const ApplyEstimatePricingResponse = zod
+  .object({
+    revisionId: zod.number().optional(),
+    category: zod
+      .union([
+        zod.object({
+          id: zod.number(),
+          name: zod.string(),
+          description: zod.string().nullish(),
+          laborRate: zod
+            .string()
+            .describe("Fallback labor sell rate per hour."),
+          partsMarkup: zod
+            .string()
+            .describe("Fallback parts markup percentage."),
+          minimumMarginPct: zod
+            .string()
+            .describe("Estimate warning threshold."),
+          createdAt: zod.coerce.date().optional(),
+          updatedAt: zod.coerce.date().optional(),
+          customerCount: zod.number().optional(),
+        }),
+        zod.null(),
+      ])
+      .optional(),
+    pricingDate: zod.coerce.date().optional(),
+    minimumMarginPct: zod.number().optional(),
+    netRevenue: zod.string().optional(),
+    knownCosts: zod.string().optional(),
+    projectedGrossProfit: zod.string().optional(),
+    projectedMarginPct: zod.number().nullish(),
+    knownCostMarginPct: zod.number().nullish(),
+    marginComplete: zod.boolean().optional(),
+    belowMinimum: zod.boolean().optional(),
+    missingCosts: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+    lines: zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+    totals: zod.record(zod.string(), zod.unknown()).optional(),
+    items: zod
+      .array(
+        zod.object({
+          id: zod.number(),
+          estimateRevisionId: zod.number(),
+          position: zod.number().min(1),
+          kind: zod.enum(["part", "labor", "fee", "discount"]),
+          description: zod.string(),
+          discountCode: zod
+            .string()
+            .max(applyEstimatePricingResponseItemsItemDiscountCodeMax)
+            .nullish()
+            .describe("Optional code attached to a discount line."),
+          quantity: zod
+            .string()
+            .regex(applyEstimatePricingResponseItemsItemQuantityRegExp),
+          unitPrice: zod
+            .string()
+            .regex(applyEstimatePricingResponseItemsItemUnitPriceRegExp),
+          priceIncludesTax: zod
+            .boolean()
+            .optional()
+            .describe(
+              "For part items, the entered price already includes tax and is excluded from the tax calculation.",
+            ),
+          unitCost: zod.string().nullish(),
+          inventoryItemId: zod.number().nullish(),
+          estimatedHours: zod.string().nullish(),
+          warrantyMonths: zod.number().nullish(),
+          warrantyMiles: zod.number().nullish(),
+        }),
+      )
+      .optional(),
+    historicalSnapshotAvailable: zod.boolean().optional(),
+    message: zod.string().optional(),
+  })
+  .describe(
+    "Estimate margin projection; all monetary output values are decimal strings.",
   );
 
 /**
@@ -2479,6 +2918,10 @@ export const ResendEstimateRevisionResponse = zod
     notes: zod.string().nullish(),
     customerSnapshot: zod.record(zod.string(), zod.unknown()),
     vehicleSnapshot: zod.record(zod.string(), zod.unknown()),
+    pricingSnapshot: zod.record(zod.string(), zod.unknown()).nullish(),
+    marginOverrideReason: zod.string().nullish(),
+    marginOverrideById: zod.number().nullish(),
+    marginOverrideAt: zod.coerce.date().nullish(),
     subtotal: zod.string(),
     taxRateBps: zod
       .number()
@@ -2631,13 +3074,6 @@ export const GetPublicEstimateRevisionParams = zod.object({
 export const getPublicEstimateRevisionResponseRevisionTaxRateBpsMin = 0;
 export const getPublicEstimateRevisionResponseRevisionTaxRateBpsMax = 10000;
 
-export const getPublicEstimateRevisionResponseItemsItemDiscountCodeMax = 64;
-
-export const getPublicEstimateRevisionResponseItemsItemQuantityRegExp =
-  new RegExp("^\\d+(\\.\\d{1,3})?$");
-export const getPublicEstimateRevisionResponseItemsItemUnitPriceRegExp =
-  new RegExp("^\\d+(\\.\\d{1,2})?$");
-
 export const GetPublicEstimateRevisionResponse = zod.object({
   revision: zod.object({
     id: zod.number(),
@@ -2657,29 +3093,12 @@ export const GetPublicEstimateRevisionResponse = zod.object({
   items: zod.array(
     zod.object({
       id: zod.number(),
-      estimateRevisionId: zod.number(),
-      position: zod.number().min(1),
+      position: zod.number(),
       kind: zod.enum(["part", "labor", "fee", "discount"]),
       description: zod.string(),
-      discountCode: zod
-        .string()
-        .max(getPublicEstimateRevisionResponseItemsItemDiscountCodeMax)
-        .nullish()
-        .describe("Optional code attached to a discount line."),
-      quantity: zod
-        .string()
-        .regex(getPublicEstimateRevisionResponseItemsItemQuantityRegExp),
-      unitPrice: zod
-        .string()
-        .regex(getPublicEstimateRevisionResponseItemsItemUnitPriceRegExp),
-      priceIncludesTax: zod
-        .boolean()
-        .optional()
-        .describe(
-          "For part items, the entered price already includes tax and is excluded from the tax calculation.",
-        ),
-      unitCost: zod.string().nullish(),
-      inventoryItemId: zod.number().nullish(),
+      quantity: zod.string(),
+      unitPrice: zod.string(),
+      priceIncludesTax: zod.boolean().optional(),
       estimatedHours: zod.string().nullish(),
       warrantyMonths: zod.number().nullish(),
       warrantyMiles: zod.number().nullish(),

@@ -7,6 +7,7 @@
  */
 import type { EstimateRevisionCustomerSnapshot } from "./estimateRevisionCustomerSnapshot";
 import type { EstimateRevisionKind } from "./estimateRevisionKind";
+import type { EstimateRevisionPricingSnapshot } from "./estimateRevisionPricingSnapshot";
 import type { EstimateRevisionStatus } from "./estimateRevisionStatus";
 import type { EstimateRevisionVehicleSnapshot } from "./estimateRevisionVehicleSnapshot";
 
@@ -20,6 +21,14 @@ export interface EstimateRevision {
   notes?: string | null;
   readonly customerSnapshot: EstimateRevisionCustomerSnapshot;
   readonly vehicleSnapshot: EstimateRevisionVehicleSnapshot;
+  /** @nullable */
+  readonly pricingSnapshot?: EstimateRevisionPricingSnapshot;
+  /** @nullable */
+  readonly marginOverrideReason?: string | null;
+  /** @nullable */
+  readonly marginOverrideById?: number | null;
+  /** @nullable */
+  readonly marginOverrideAt?: Date | null;
   readonly subtotal: string;
   /**
    * @minimum 0

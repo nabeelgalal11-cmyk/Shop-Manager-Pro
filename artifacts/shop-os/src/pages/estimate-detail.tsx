@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useGetEstimate, getGetEstimateQueryKey,
   useSendEstimateRevision, useResendEstimateRevision,
@@ -24,6 +24,8 @@ import { AIEstimateModal } from "@/components/ai-estimate-modal";
 import { RepairGuideModal } from "@/components/repair-guide-modal";
 import { useShopSettings } from "@/hooks/use-shop-settings";
 import { useAuth } from "@/hooks/useAuth";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function EstimateDetail() {
   const [match, params] = useRoute("/estimates/:id");
@@ -32,8 +34,9 @@ export default function EstimateDetail() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const printRef = useRef<HTMLDivElement>(null);
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const canManageDiscountCodes = !!user?.roles?.some((role) => role === "admin" || role === "manager");
+  const isPricingManager = canManageDiscountCodes;
 
   const [isEditing, setIsEditing] = useState(false);
   const [draftItems, setDraftItems] = useState<any[]>([]);
@@ -44,9 +47,21 @@ export default function EstimateDetail() {
   const [partSearch, setPartSearch] = useState("");
   const [debouncedPartSearch, setDebouncedPartSearch] = useState("");
   const [showAllInventory, setShowAllInventory] = useState(false);
+  const [overrideOpen, setOverrideOpen] = useState(false);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [applyingPricing, setApplyingPricing] = useState(false);
 
   const { data: estimate, isLoading } = useGetEstimate(id, {
     query: { enabled: !!id, queryKey: getGetEstimateQueryKey(id) },
+  });
+  const pricingReviewQuery = useQuery({
+    queryKey: ["estimate-pricing-review", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const response = await fetch(`/api/repair-orders/revisions/${id}/pricing-review`);
+      if (!response.ok) throw new Error(await response.text());
+      return response.json();
+    },
   });
   const getDiscountPolicy = (code: string) =>
     (estimate?.discountCodePolicies ?? []).find(
@@ -65,6 +80,8 @@ export default function EstimateDetail() {
       unitCost: item.unitCost == null ? null : Number(item.unitCost),
       inventoryItemId: item.inventoryItemId ?? null,
       priceIncludesTax: item.kind === "part" && item.priceIncludesTax === true,
+      warrantyMonths: item.warrantyMonths ?? null,
+      warrantyMiles: item.warrantyMiles ?? null,
     };
   };
   const { data: shop } = useShopSettings();
@@ -121,9 +138,11 @@ export default function EstimateDetail() {
     .filter(Boolean)
     .join(", ");
 
-  const handleSend = () => {
-    sendEstimate.mutate({ revisionId: id }, {
+  const sendWithReason = (reason?: string) => {
+    sendEstimate.mutate({ revisionId: id, data: reason ? { marginOverrideReason: reason } : {} } as any, {
       onSuccess: (result: any) => {
+        setOverrideOpen(false);
+        setOverrideReason("");
         if (result.emailSent) {
           toast({ title: "Estimate sent", description: "The estimate email was delivered to the customer." });
         } else {
@@ -134,11 +153,44 @@ export default function EstimateDetail() {
           });
         }
         queryClient.invalidateQueries({ queryKey: getGetEstimateQueryKey(id) });
+        queryClient.invalidateQueries({ queryKey: ["estimate-pricing-review", id] });
       },
       onError: (err: any) => {
         toast({ title: "Failed to send estimate", description: err.message, variant: "destructive" });
       }
     });
+  };
+  const handleSend = () => {
+    if (pricingReviewQuery.data?.belowMinimum && isPricingManager) {
+      setOverrideOpen(true);
+      return;
+    }
+    sendWithReason();
+  };
+
+  const handleApplyPricing = async () => {
+    setApplyingPricing(true);
+    try {
+      const response = await fetch(`/api/repair-orders/revisions/${id}/pricing-apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const result = await response.json();
+      setDraftItems((result.items ?? []).map(toDraftItem));
+      queryClient.invalidateQueries({ queryKey: getGetEstimateQueryKey(id) });
+      queryClient.invalidateQueries({ queryKey: ["estimate-pricing-review", id] });
+      toast({ title: "Category pricing applied", description: "Review the prices and estimated costs before sending." });
+    } catch (error) {
+      toast({
+        title: "Could not apply category pricing",
+        description: error instanceof Error ? error.message : "Pricing could not be applied.",
+        variant: "destructive",
+      });
+    } finally {
+      setApplyingPricing(false);
+    }
   };
 
   const handleResend = () => {
@@ -184,8 +236,12 @@ export default function EstimateDetail() {
       quantity: String(item.quantity),
       unitPrice: String(item.unitPrice),
       ...(item.kind === "part" ? { priceIncludesTax: item.priceIncludesTax === true } : {}),
+      ...(item.kind !== "discount" ? {
+        unitCost: item.unitCost == null || item.unitCost === "" ? null : String(item.unitCost),
+        warrantyMonths: item.warrantyMonths ?? null,
+        warrantyMiles: item.warrantyMiles ?? null,
+      } : {}),
       ...(item.kind === "part" ? {
-        unitCost: item.unitCost == null ? null : String(item.unitCost),
         inventoryItemId: item.inventoryItemId ?? null,
       } : {}),
       ...(item.kind === "labor" ? { estimatedHours: String(item.quantity) } : {}),
@@ -195,6 +251,7 @@ export default function EstimateDetail() {
       onSuccess: () => {
         toast({ title: "Draft saved" });
         queryClient.invalidateQueries({ queryKey: getGetEstimateQueryKey(id) });
+        queryClient.invalidateQueries({ queryKey: ["estimate-pricing-review", id] });
         setIsEditing(false);
       },
       onError: (err: any) => toast({ title: "Failed to save draft", description: err.message, variant: "destructive" }),
@@ -336,7 +393,11 @@ export default function EstimateDetail() {
             <BookOpen className="h-4 w-4 mr-2" /> How To & Videos
           </Button>
           {status === "draft" && (
-            <Button onClick={handleSend} disabled={sendEstimate.isPending} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button
+              onClick={handleSend}
+              disabled={sendEstimate.isPending || (pricingReviewQuery.data?.belowMinimum && !isPricingManager)}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
               <Send className="h-4 w-4 mr-2" /> {sendEstimate.isPending ? "Sending…" : "Send for approval"}
             </Button>
           )}
@@ -415,7 +476,7 @@ export default function EstimateDetail() {
                   const reservedCount = Number(policy?.reservedCount ?? 0);
                   const exhausted = limit != null && redeemedCount + reservedCount >= limit;
                   return (
-                  <div key={idx} className="grid grid-cols-1 items-end gap-3 rounded-md border p-3 sm:grid-cols-[120px_minmax(0,1fr)_80px_100px_auto]">
+                  <div key={idx} className="grid grid-cols-1 items-end gap-3 rounded-md border p-3 sm:grid-cols-[120px_minmax(0,1fr)_80px_100px_100px_auto]">
                     <div className="space-y-1.5">
                       <Label htmlFor={`draft-kind-${idx}`} className="text-xs">Type</Label>
                       <Select value={item.kind} onValueChange={(v) => updateDraftItem(idx, 'kind', v)}>
@@ -603,6 +664,23 @@ export default function EstimateDetail() {
                         onChange={(e) => updateDraftItem(idx, 'unitPrice', e.target.value)}
                       />
                     </div>
+                    {item.kind !== "discount" && (
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`draft-unit-cost-${idx}`} className="text-xs">
+                          {item.kind === "labor" ? "Cost / Hour" : "Unit Cost"}
+                        </Label>
+                        <Input
+                          id={`draft-unit-cost-${idx}`}
+                          data-testid={`input-estimate-unit-cost-${idx}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Unknown"
+                          value={item.unitCost ?? ""}
+                          onChange={(e) => updateDraftItem(idx, "unitCost", e.target.value === "" ? null : e.target.value)}
+                        />
+                      </div>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"
@@ -631,15 +709,22 @@ export default function EstimateDetail() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold">Items</h3>
                 {isDraft && (
-                  <Button variant="outline" size="sm" onClick={() => {
-                    setDraftItems(estimate.items.map(toDraftItem));
-                    if (estimate.items.length === 0) {
-                      setDraftItems([{ kind: "labor", description: "", quantity: 1, unitPrice: 0, priceIncludesTax: false }]);
-                    }
-                    setIsEditing(true);
-                  }}>
-                    Edit Items
-                  </Button>
+                  <div className="flex gap-2">
+                    {can("estimates", "edit") && (
+                      <Button variant="outline" size="sm" onClick={handleApplyPricing} disabled={applyingPricing}>
+                        {applyingPricing ? "Applying…" : "Apply category pricing"}
+                      </Button>
+                    )}
+                    <Button variant="outline" size="sm" onClick={() => {
+                      setDraftItems(estimate.items.map(toDraftItem));
+                      if (estimate.items.length === 0) {
+                        setDraftItems([{ kind: "labor", description: "", quantity: 1, unitPrice: 0, priceIncludesTax: false }]);
+                      }
+                      setIsEditing(true);
+                    }}>
+                      Edit Items
+                    </Button>
+                  </div>
                 )}
               </div>
               <Table>
@@ -723,6 +808,95 @@ export default function EstimateDetail() {
               </div>
             </div>
           </div>
+          {!isEditing && (
+            <div className="mt-6 rounded-lg border p-4" data-testid="estimate-pricing-review">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold">Projected estimate margin</h3>
+                  <p className="text-xs text-muted-foreground">Pre-tax estimate. Embedded tax is removed from tax-inclusive part prices.</p>
+                </div>
+                {pricingReviewQuery.isLoading && <span className="text-sm text-muted-foreground">Calculating…</span>}
+              </div>
+              {pricingReviewQuery.isError && (
+                <p role="alert" className="mt-3 text-sm text-destructive">Could not load the pricing review. Sending is still checked by the server.</p>
+              )}
+              {pricingReviewQuery.data?.historicalSnapshotAvailable === false && (
+                <p className="mt-3 text-sm text-muted-foreground">{pricingReviewQuery.data.message}</p>
+              )}
+              {pricingReviewQuery.data?.projectedMarginPct != null && (
+                <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+                  <p className={`text-2xl font-bold ${pricingReviewQuery.data.belowMinimum ? "text-destructive" : "text-foreground"}`}>
+                    {Number(pricingReviewQuery.data.projectedMarginPct).toFixed(1)}%
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Gross profit {formatCurrency(Number(pricingReviewQuery.data.projectedGrossProfit))} · minimum {Number(pricingReviewQuery.data.minimumMarginPct).toFixed(1)}%
+                  </p>
+                </div>
+              )}
+              {pricingReviewQuery.data?.marginComplete === false && (
+                <p className="mt-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+                  Margin is incomplete. Estimated cost is missing for {pricingReviewQuery.data.missingCosts?.length ?? 0} line(s); shown costs do not include those items.
+                </p>
+              )}
+              {!!pricingReviewQuery.data?.missingCosts?.length && (
+                <ul className="mt-2 list-inside list-disc text-xs text-amber-900">
+                  {pricingReviewQuery.data.missingCosts.map((line: any) => (
+                    <li key={`${line.position}-${line.description}`}>{line.description} ({line.kind}) — add its unit cost before relying on the margin.</li>
+                  ))}
+                </ul>
+              )}
+              {pricingReviewQuery.data?.belowMinimum && (
+                <p role="alert" className="mt-3 rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                  This estimate is below the configured minimum. {isPricingManager
+                    ? "A manager override reason is required to send it."
+                    : "Only a manager can send it with an override reason."}
+                </p>
+              )}
+              {estimate.marginOverrideReason && (
+                <p className="mt-3 rounded border px-3 py-2 text-sm">
+                  Manager override recorded: “{estimate.marginOverrideReason}”
+                </p>
+              )}
+              {isDraft && pricingReviewQuery.data?.lines?.length > 0 && (
+                <div className="mt-4 overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Line</TableHead>
+                        <TableHead>Current price</TableHead>
+                        <TableHead>Estimated unit cost</TableHead>
+                        <TableHead>Rule price</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pricingReviewQuery.data.lines.map((line: any) => (
+                        <TableRow key={line.id}>
+                          <TableCell>{line.description}</TableCell>
+                          <TableCell>{formatCurrency(Number(line.unitPrice))}</TableCell>
+                          <TableCell>
+                            {line.estimatedCost == null ? "Missing" : (
+                              <>
+                                {formatCurrency(Number(line.estimatedCost))}
+                                <span className="block text-xs text-muted-foreground">
+                                  {line.unitCost == null ? "Unit cost unavailable" : `${formatCurrency(Number(line.unitCost))} per unit · ${({
+                                    saved_estimate_cost: "saved estimate",
+                                    inventory_cost: "inventory",
+                                    assigned_technician_rate: "assigned technician",
+                                    shop_fallback_rate: "shop default",
+                                  } as Record<string, string>)[line.costSource] ?? line.costSource}`}
+                                </span>
+                              </>
+                            )}
+                          </TableCell>
+                          <TableCell>{line.suggestedUnitPrice == null ? "—" : formatCurrency(Number(line.suggestedUnitPrice))}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -734,6 +908,33 @@ export default function EstimateDetail() {
           </CardContent>
         </Card>
       )}
+
+      <Dialog open={overrideOpen} onOpenChange={setOverrideOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Override minimum margin</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            This estimate is below the configured minimum. Your reason will be saved with the sent estimate.
+          </p>
+          <Textarea
+            value={overrideReason}
+            onChange={(event) => setOverrideReason(event.target.value)}
+            minLength={5}
+            maxLength={500}
+            placeholder="Explain why this estimate should be sent"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOverrideOpen(false)}>Cancel</Button>
+            <Button
+              onClick={() => sendWithReason(overrideReason.trim())}
+              disabled={overrideReason.trim().length < 5 || overrideReason.trim().length > 500 || sendEstimate.isPending}
+            >
+              Send with override
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div ref={printRef} style={{ display: "none" }}>
         <h2>{shop?.shopName || "915motors"}</h2>

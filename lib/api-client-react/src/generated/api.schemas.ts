@@ -163,6 +163,11 @@ export type EstimateRevisionCustomerSnapshot = { [key: string]: unknown };
 
 export type EstimateRevisionVehicleSnapshot = { [key: string]: unknown };
 
+/**
+ * @nullable
+ */
+export type EstimateRevisionPricingSnapshot = { [key: string]: unknown } | null;
+
 export interface EstimateRevision {
   readonly id: number;
   readonly repairOrderId: number;
@@ -173,6 +178,14 @@ export interface EstimateRevision {
   notes?: string | null;
   readonly customerSnapshot: EstimateRevisionCustomerSnapshot;
   readonly vehicleSnapshot: EstimateRevisionVehicleSnapshot;
+  /** @nullable */
+  readonly pricingSnapshot?: EstimateRevisionPricingSnapshot;
+  /** @nullable */
+  readonly marginOverrideReason?: string | null;
+  /** @nullable */
+  readonly marginOverrideById?: number | null;
+  /** @nullable */
+  readonly marginOverrideAt?: string | null;
   readonly subtotal: string;
   /**
    * @minimum 0
@@ -322,6 +335,145 @@ export interface CurrentUserResponse {
 
 export interface HealthStatus {
   status: string;
+}
+
+export interface CustomerCategory {
+  readonly id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  /** Fallback labor sell rate per hour. */
+  laborRate: string;
+  /** Fallback parts markup percentage. */
+  partsMarkup: string;
+  /** Estimate warning threshold. */
+  minimumMarginPct: string;
+  readonly createdAt?: string;
+  readonly updatedAt?: string;
+  readonly customerCount?: number;
+}
+
+export interface CustomerCategoryInput {
+  /** @minLength 1 */
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  /** @minimum 0 */
+  laborRate: number;
+  /**
+   * @minimum 0
+   * @maximum 1000
+   */
+  partsMarkup: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  minimumMarginPct: number;
+}
+
+export interface PartsPricingRule {
+  readonly id: number;
+  categoryId: number;
+  minCost: string;
+  /** @nullable */
+  maxCostExclusive?: string | null;
+  markupPct: string;
+  minimumMarginPct: string;
+  effectiveFrom: string;
+  /** @nullable */
+  effectiveTo?: string | null;
+}
+
+export interface PartsPricingRuleInput {
+  /** @minimum 0 */
+  minCost: number;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  maxCostExclusive?: number | null;
+  /**
+   * @minimum 0
+   * @maximum 1000
+   */
+  markupPct: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  minimumMarginPct: number;
+  effectiveFrom: string;
+  /** @nullable */
+  effectiveTo?: string | null;
+}
+
+export interface LaborPricingRule {
+  readonly id: number;
+  categoryId: number;
+  hourlyRate: string;
+  minimumMarginPct: string;
+  effectiveFrom: string;
+  /** @nullable */
+  effectiveTo?: string | null;
+}
+
+export interface LaborPricingRuleInput {
+  /** @minimum 0 */
+  hourlyRate: number;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  minimumMarginPct: number;
+  effectiveFrom: string;
+  /** @nullable */
+  effectiveTo?: string | null;
+}
+
+export interface CustomerCategoryPricingRules {
+  parts: PartsPricingRule[];
+  labor: LaborPricingRule[];
+}
+
+export interface EstimateMarginOverrideInput {
+  /**
+   * @minLength 5
+   * @maxLength 500
+   */
+  marginOverrideReason?: string;
+}
+
+export type EstimatePricingReviewMissingCostsItem = { [key: string]: unknown };
+
+export type EstimatePricingReviewLinesItem = { [key: string]: unknown };
+
+export type EstimatePricingReviewTotals = { [key: string]: unknown };
+
+/**
+ * Estimate margin projection; all monetary output values are decimal strings.
+ */
+export interface EstimatePricingReview {
+  revisionId?: number;
+  category?: CustomerCategory | null;
+  pricingDate?: string;
+  minimumMarginPct?: number;
+  netRevenue?: string;
+  knownCosts?: string;
+  projectedGrossProfit?: string;
+  /** @nullable */
+  projectedMarginPct?: number | null;
+  /** @nullable */
+  knownCostMarginPct?: number | null;
+  marginComplete?: boolean;
+  belowMinimum?: boolean;
+  missingCosts?: EstimatePricingReviewMissingCostsItem[];
+  lines?: EstimatePricingReviewLinesItem[];
+  totals?: EstimatePricingReviewTotals;
+  items?: EstimateItem[];
+  historicalSnapshotAvailable?: boolean;
+  message?: string;
+  [key: string]: unknown;
 }
 
 export type CustomerPreferredChannel =
@@ -2416,9 +2568,35 @@ export type PublicEstimateRevisionRevision = {
   readonly total: string;
 };
 
+export type PublicEstimateItemKind =
+  (typeof PublicEstimateItemKind)[keyof typeof PublicEstimateItemKind];
+
+export const PublicEstimateItemKind = {
+  part: "part",
+  labor: "labor",
+  fee: "fee",
+  discount: "discount",
+} as const;
+
+export interface PublicEstimateItem {
+  readonly id: number;
+  readonly position: number;
+  readonly kind: PublicEstimateItemKind;
+  readonly description: string;
+  readonly quantity: string;
+  readonly unitPrice: string;
+  readonly priceIncludesTax?: boolean;
+  /** @nullable */
+  readonly estimatedHours?: string | null;
+  /** @nullable */
+  readonly warrantyMonths?: number | null;
+  /** @nullable */
+  readonly warrantyMiles?: number | null;
+}
+
 export interface PublicEstimateRevision {
   revision: PublicEstimateRevisionRevision;
-  items: EstimateItem[];
+  items: PublicEstimateItem[];
 }
 
 /**

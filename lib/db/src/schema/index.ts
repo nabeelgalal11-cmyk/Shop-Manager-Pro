@@ -1,4 +1,5 @@
 export * from "./customer_categories";
+export * from "./pricing_rules";
 export * from "./suppliers";
 export * from "./customers";
 export * from "./used_cars";

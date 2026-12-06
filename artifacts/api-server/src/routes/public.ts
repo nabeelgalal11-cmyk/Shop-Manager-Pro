@@ -19,7 +19,18 @@ router.get("/estimates/:token", async (req, res): Promise<void> => {
   const token = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
   const [revision] = await db.select().from(estimateRevisionsTable).where(eq(estimateRevisionsTable.publicToken, token));
   if (!revision || revision.status !== "sent") { res.status(404).json({ error: "Estimate decision link not found" }); return; }
-  const items = await db.select().from(estimateItemsTable).where(eq(estimateItemsTable.estimateRevisionId, revision.id));
+  const items = await db.select({
+    id: estimateItemsTable.id,
+    position: estimateItemsTable.position,
+    kind: estimateItemsTable.kind,
+    description: estimateItemsTable.description,
+    quantity: estimateItemsTable.quantity,
+    unitPrice: estimateItemsTable.unitPrice,
+    priceIncludesTax: estimateItemsTable.priceIncludesTax,
+    estimatedHours: estimateItemsTable.estimatedHours,
+    warrantyMonths: estimateItemsTable.warrantyMonths,
+    warrantyMiles: estimateItemsTable.warrantyMiles,
+  }).from(estimateItemsTable).where(eq(estimateItemsTable.estimateRevisionId, revision.id));
   res.json({
     revision: {
       id: revision.id,

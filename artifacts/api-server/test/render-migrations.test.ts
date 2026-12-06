@@ -31,6 +31,7 @@ const migrations = [
   openingStockMigration,
   path.join(workspaceRoot, "lib/db/migrations/2026-10-05_persistent_auth_storage.sql"),
   path.join(workspaceRoot, "lib/db/migrations/2026-10-21_discount_code_policies.sql"),
+  path.join(workspaceRoot, "lib/db/migrations/2026-12-06_estimate_pricing_rules.sql"),
 ];
 
 let dataDirectory: string;
@@ -60,6 +61,7 @@ const declinedWorkPrerequisiteFixtures = `
   EXCEPTION WHEN duplicate_object THEN NULL;
   END $$;
   CREATE TABLE IF NOT EXISTS customers (id serial PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS customer_categories (id serial PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS vehicles (
     id serial PRIMARY KEY,
     customer_id integer REFERENCES customers(id)

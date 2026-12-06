@@ -39,6 +39,9 @@ import type {
   CreateVehicleInput,
   CurrentUserResponse,
   Customer,
+  CustomerCategory,
+  CustomerCategoryInput,
+  CustomerCategoryPricingRules,
   CustomerListResponse,
   CustomerStatement,
   DashboardSummary,
@@ -54,6 +57,8 @@ import type {
   Estimate,
   EstimateDecisionInput,
   EstimateDecisionResult,
+  EstimateMarginOverrideInput,
+  EstimatePricingReview,
   EstimateRevision,
   EstimateRevisionCreateInput,
   EstimateRevisionDetail,
@@ -98,6 +103,8 @@ import type {
   InventoryListResponse,
   Invoice,
   IssuedInvoiceResult,
+  LaborPricingRule,
+  LaborPricingRuleInput,
   ListDeclinedWorkRecommendationsParams,
   LoginInput,
   MobileLoginResponse,
@@ -105,6 +112,8 @@ import type {
   OpeningStockInput,
   OwnerFundingEntry,
   OwnerFundingListResponse,
+  PartsPricingRule,
+  PartsPricingRuleInput,
   PaymentInput,
   PaymentInvoiceResult,
   PaymentReversalInput,
@@ -1443,6 +1452,869 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List customer pricing categories
+ */
+export const getListCustomerCategoriesUrl = () => {
+  return `/api/customer-categories`;
+};
+
+export const listCustomerCategories = async (
+  options?: RequestInit,
+): Promise<CustomerCategory[]> => {
+  return customFetch<CustomerCategory[]>(getListCustomerCategoriesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCustomerCategoriesQueryKey = () => {
+  return [`/api/customer-categories`] as const;
+};
+
+export const getListCustomerCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCustomerCategories>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCustomerCategories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListCustomerCategoriesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listCustomerCategories>>
+  > = ({ signal }) => listCustomerCategories({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCustomerCategories>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCustomerCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCustomerCategories>>
+>;
+export type ListCustomerCategoriesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List customer pricing categories
+ */
+
+export function useListCustomerCategories<
+  TData = Awaited<ReturnType<typeof listCustomerCategories>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCustomerCategories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCustomerCategoriesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a customer pricing category
+ */
+export const getCreateCustomerCategoryUrl = () => {
+  return `/api/customer-categories`;
+};
+
+export const createCustomerCategory = async (
+  customerCategoryInput: CustomerCategoryInput,
+  options?: RequestInit,
+): Promise<CustomerCategory> => {
+  return customFetch<CustomerCategory>(getCreateCustomerCategoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(customerCategoryInput),
+  });
+};
+
+export const getCreateCustomerCategoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCustomerCategory>>,
+    TError,
+    { data: BodyType<CustomerCategoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCustomerCategory>>,
+  TError,
+  { data: BodyType<CustomerCategoryInput> },
+  TContext
+> => {
+  const mutationKey = ["createCustomerCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCustomerCategory>>,
+    { data: BodyType<CustomerCategoryInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createCustomerCategory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCustomerCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCustomerCategory>>
+>;
+export type CreateCustomerCategoryMutationBody =
+  BodyType<CustomerCategoryInput>;
+export type CreateCustomerCategoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a customer pricing category
+ */
+export const useCreateCustomerCategory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCustomerCategory>>,
+    TError,
+    { data: BodyType<CustomerCategoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCustomerCategory>>,
+  TError,
+  { data: BodyType<CustomerCategoryInput> },
+  TContext
+> => {
+  return useMutation(getCreateCustomerCategoryMutationOptions(options));
+};
+
+/**
+ * @summary Get a customer pricing category
+ */
+export const getGetCustomerCategoryUrl = (id: number) => {
+  return `/api/customer-categories/${id}`;
+};
+
+export const getCustomerCategory = async (
+  id: number,
+  options?: RequestInit,
+): Promise<CustomerCategory> => {
+  return customFetch<CustomerCategory>(getGetCustomerCategoryUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCustomerCategoryQueryKey = (id: number) => {
+  return [`/api/customer-categories/${id}`] as const;
+};
+
+export const getGetCustomerCategoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCustomerCategory>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCustomerCategory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCustomerCategoryQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getCustomerCategory>>
+  > = ({ signal }) => getCustomerCategory(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCustomerCategory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCustomerCategoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCustomerCategory>>
+>;
+export type GetCustomerCategoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a customer pricing category
+ */
+
+export function useGetCustomerCategory<
+  TData = Awaited<ReturnType<typeof getCustomerCategory>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCustomerCategory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCustomerCategoryQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update category defaults and minimum margin
+ */
+export const getUpdateCustomerCategoryUrl = (id: number) => {
+  return `/api/customer-categories/${id}`;
+};
+
+export const updateCustomerCategory = async (
+  id: number,
+  customerCategoryInput: CustomerCategoryInput,
+  options?: RequestInit,
+): Promise<CustomerCategory> => {
+  return customFetch<CustomerCategory>(getUpdateCustomerCategoryUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(customerCategoryInput),
+  });
+};
+
+export const getUpdateCustomerCategoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCustomerCategory>>,
+    TError,
+    { id: number; data: BodyType<CustomerCategoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCustomerCategory>>,
+  TError,
+  { id: number; data: BodyType<CustomerCategoryInput> },
+  TContext
+> => {
+  const mutationKey = ["updateCustomerCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCustomerCategory>>,
+    { id: number; data: BodyType<CustomerCategoryInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateCustomerCategory(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCustomerCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCustomerCategory>>
+>;
+export type UpdateCustomerCategoryMutationBody =
+  BodyType<CustomerCategoryInput>;
+export type UpdateCustomerCategoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update category defaults and minimum margin
+ */
+export const useUpdateCustomerCategory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCustomerCategory>>,
+    TError,
+    { id: number; data: BodyType<CustomerCategoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCustomerCategory>>,
+  TError,
+  { id: number; data: BodyType<CustomerCategoryInput> },
+  TContext
+> => {
+  return useMutation(getUpdateCustomerCategoryMutationOptions(options));
+};
+
+/**
+ * @summary Delete a customer pricing category
+ */
+export const getDeleteCustomerCategoryUrl = (id: number) => {
+  return `/api/customer-categories/${id}`;
+};
+
+export const deleteCustomerCategory = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCustomerCategoryUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCustomerCategoryMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCustomerCategory>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCustomerCategory>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteCustomerCategory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCustomerCategory>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCustomerCategory(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCustomerCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCustomerCategory>>
+>;
+
+export type DeleteCustomerCategoryMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a customer pricing category
+ */
+export const useDeleteCustomerCategory = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCustomerCategory>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCustomerCategory>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteCustomerCategoryMutationOptions(options));
+};
+
+/**
+ * @summary List effective-dated category pricing rules
+ */
+export const getGetCustomerCategoryPricingRulesUrl = (id: number) => {
+  return `/api/customer-categories/${id}/pricing-rules`;
+};
+
+export const getCustomerCategoryPricingRules = async (
+  id: number,
+  options?: RequestInit,
+): Promise<CustomerCategoryPricingRules> => {
+  return customFetch<CustomerCategoryPricingRules>(
+    getGetCustomerCategoryPricingRulesUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetCustomerCategoryPricingRulesQueryKey = (id: number) => {
+  return [`/api/customer-categories/${id}/pricing-rules`] as const;
+};
+
+export const getGetCustomerCategoryPricingRulesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetCustomerCategoryPricingRulesQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>
+  > = ({ signal }) =>
+    getCustomerCategoryPricingRules(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCustomerCategoryPricingRulesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>
+>;
+export type GetCustomerCategoryPricingRulesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List effective-dated category pricing rules
+ */
+
+export function useGetCustomerCategoryPricingRules<
+  TData = Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCustomerCategoryPricingRules>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCustomerCategoryPricingRulesQueryOptions(
+    id,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add an effective-dated part cost band
+ */
+export const getCreatePartsPricingRuleUrl = (id: number) => {
+  return `/api/customer-categories/${id}/parts-pricing-rules`;
+};
+
+export const createPartsPricingRule = async (
+  id: number,
+  partsPricingRuleInput: PartsPricingRuleInput,
+  options?: RequestInit,
+): Promise<PartsPricingRule> => {
+  return customFetch<PartsPricingRule>(getCreatePartsPricingRuleUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(partsPricingRuleInput),
+  });
+};
+
+export const getCreatePartsPricingRuleMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPartsPricingRule>>,
+    TError,
+    { id: number; data: BodyType<PartsPricingRuleInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPartsPricingRule>>,
+  TError,
+  { id: number; data: BodyType<PartsPricingRuleInput> },
+  TContext
+> => {
+  const mutationKey = ["createPartsPricingRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPartsPricingRule>>,
+    { id: number; data: BodyType<PartsPricingRuleInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createPartsPricingRule(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePartsPricingRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPartsPricingRule>>
+>;
+export type CreatePartsPricingRuleMutationBody =
+  BodyType<PartsPricingRuleInput>;
+export type CreatePartsPricingRuleMutationError = ErrorType<void>;
+
+/**
+ * @summary Add an effective-dated part cost band
+ */
+export const useCreatePartsPricingRule = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPartsPricingRule>>,
+    TError,
+    { id: number; data: BodyType<PartsPricingRuleInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPartsPricingRule>>,
+  TError,
+  { id: number; data: BodyType<PartsPricingRuleInput> },
+  TContext
+> => {
+  return useMutation(getCreatePartsPricingRuleMutationOptions(options));
+};
+
+/**
+ * @summary Remove a parts pricing rule
+ */
+export const getDeletePartsPricingRuleUrl = (id: number, ruleId: number) => {
+  return `/api/customer-categories/${id}/parts-pricing-rules/${ruleId}`;
+};
+
+export const deletePartsPricingRule = async (
+  id: number,
+  ruleId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeletePartsPricingRuleUrl(id, ruleId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePartsPricingRuleMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePartsPricingRule>>,
+    TError,
+    { id: number; ruleId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePartsPricingRule>>,
+  TError,
+  { id: number; ruleId: number },
+  TContext
+> => {
+  const mutationKey = ["deletePartsPricingRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePartsPricingRule>>,
+    { id: number; ruleId: number }
+  > = (props) => {
+    const { id, ruleId } = props ?? {};
+
+    return deletePartsPricingRule(id, ruleId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePartsPricingRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePartsPricingRule>>
+>;
+
+export type DeletePartsPricingRuleMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a parts pricing rule
+ */
+export const useDeletePartsPricingRule = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePartsPricingRule>>,
+    TError,
+    { id: number; ruleId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deletePartsPricingRule>>,
+  TError,
+  { id: number; ruleId: number },
+  TContext
+> => {
+  return useMutation(getDeletePartsPricingRuleMutationOptions(options));
+};
+
+/**
+ * @summary Add an effective-dated labor rate
+ */
+export const getCreateLaborPricingRuleUrl = (id: number) => {
+  return `/api/customer-categories/${id}/labor-pricing-rules`;
+};
+
+export const createLaborPricingRule = async (
+  id: number,
+  laborPricingRuleInput: LaborPricingRuleInput,
+  options?: RequestInit,
+): Promise<LaborPricingRule> => {
+  return customFetch<LaborPricingRule>(getCreateLaborPricingRuleUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(laborPricingRuleInput),
+  });
+};
+
+export const getCreateLaborPricingRuleMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLaborPricingRule>>,
+    TError,
+    { id: number; data: BodyType<LaborPricingRuleInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createLaborPricingRule>>,
+  TError,
+  { id: number; data: BodyType<LaborPricingRuleInput> },
+  TContext
+> => {
+  const mutationKey = ["createLaborPricingRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createLaborPricingRule>>,
+    { id: number; data: BodyType<LaborPricingRuleInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createLaborPricingRule(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateLaborPricingRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createLaborPricingRule>>
+>;
+export type CreateLaborPricingRuleMutationBody =
+  BodyType<LaborPricingRuleInput>;
+export type CreateLaborPricingRuleMutationError = ErrorType<void>;
+
+/**
+ * @summary Add an effective-dated labor rate
+ */
+export const useCreateLaborPricingRule = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLaborPricingRule>>,
+    TError,
+    { id: number; data: BodyType<LaborPricingRuleInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createLaborPricingRule>>,
+  TError,
+  { id: number; data: BodyType<LaborPricingRuleInput> },
+  TContext
+> => {
+  return useMutation(getCreateLaborPricingRuleMutationOptions(options));
+};
+
+/**
+ * @summary Remove a labor pricing rule
+ */
+export const getDeleteLaborPricingRuleUrl = (id: number, ruleId: number) => {
+  return `/api/customer-categories/${id}/labor-pricing-rules/${ruleId}`;
+};
+
+export const deleteLaborPricingRule = async (
+  id: number,
+  ruleId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteLaborPricingRuleUrl(id, ruleId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteLaborPricingRuleMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLaborPricingRule>>,
+    TError,
+    { id: number; ruleId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteLaborPricingRule>>,
+  TError,
+  { id: number; ruleId: number },
+  TContext
+> => {
+  const mutationKey = ["deleteLaborPricingRule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteLaborPricingRule>>,
+    { id: number; ruleId: number }
+  > = (props) => {
+    const { id, ruleId } = props ?? {};
+
+    return deleteLaborPricingRule(id, ruleId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteLaborPricingRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteLaborPricingRule>>
+>;
+
+export type DeleteLaborPricingRuleMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a labor pricing rule
+ */
+export const useDeleteLaborPricingRule = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLaborPricingRule>>,
+    TError,
+    { id: number; ruleId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteLaborPricingRule>>,
+  TError,
+  { id: number; ruleId: number },
+  TContext
+> => {
+  return useMutation(getDeleteLaborPricingRuleMutationOptions(options));
+};
 
 /**
  * @summary List customers
@@ -4829,6 +5701,7 @@ export const getSendEstimateRevisionUrl = (revisionId: number) => {
 
 export const sendEstimateRevision = async (
   revisionId: number,
+  estimateMarginOverrideInput?: EstimateMarginOverrideInput,
   options?: RequestInit,
 ): Promise<EstimateRevisionEmailResult> => {
   return customFetch<EstimateRevisionEmailResult>(
@@ -4836,25 +5709,27 @@ export const sendEstimateRevision = async (
     {
       ...options,
       method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(estimateMarginOverrideInput),
     },
   );
 };
 
 export const getSendEstimateRevisionMutationOptions = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof sendEstimateRevision>>,
     TError,
-    { revisionId: number },
+    { revisionId: number; data: BodyType<EstimateMarginOverrideInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof sendEstimateRevision>>,
   TError,
-  { revisionId: number },
+  { revisionId: number; data: BodyType<EstimateMarginOverrideInput> },
   TContext
 > => {
   const mutationKey = ["sendEstimateRevision"];
@@ -4868,11 +5743,11 @@ export const getSendEstimateRevisionMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof sendEstimateRevision>>,
-    { revisionId: number }
+    { revisionId: number; data: BodyType<EstimateMarginOverrideInput> }
   > = (props) => {
-    const { revisionId } = props ?? {};
+    const { revisionId, data } = props ?? {};
 
-    return sendEstimateRevision(revisionId, requestOptions);
+    return sendEstimateRevision(revisionId, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -4881,30 +5756,214 @@ export const getSendEstimateRevisionMutationOptions = <
 export type SendEstimateRevisionMutationResult = NonNullable<
   Awaited<ReturnType<typeof sendEstimateRevision>>
 >;
-
-export type SendEstimateRevisionMutationError = ErrorType<unknown>;
+export type SendEstimateRevisionMutationBody =
+  BodyType<EstimateMarginOverrideInput>;
+export type SendEstimateRevisionMutationError = ErrorType<void>;
 
 /**
  * @summary Send a draft revision for customer decision
  */
 export const useSendEstimateRevision = <
-  TError = ErrorType<unknown>,
+  TError = ErrorType<void>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof sendEstimateRevision>>,
     TError,
-    { revisionId: number },
+    { revisionId: number; data: BodyType<EstimateMarginOverrideInput> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof sendEstimateRevision>>,
   TError,
-  { revisionId: number },
+  { revisionId: number; data: BodyType<EstimateMarginOverrideInput> },
   TContext
 > => {
   return useMutation(getSendEstimateRevisionMutationOptions(options));
+};
+
+/**
+ * @summary Preview estimate costs, category prices, and margin
+ */
+export const getGetEstimatePricingReviewUrl = (revisionId: number) => {
+  return `/api/repair-orders/revisions/${revisionId}/pricing-review`;
+};
+
+export const getEstimatePricingReview = async (
+  revisionId: number,
+  options?: RequestInit,
+): Promise<EstimatePricingReview> => {
+  return customFetch<EstimatePricingReview>(
+    getGetEstimatePricingReviewUrl(revisionId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetEstimatePricingReviewQueryKey = (revisionId: number) => {
+  return [`/api/repair-orders/revisions/${revisionId}/pricing-review`] as const;
+};
+
+export const getGetEstimatePricingReviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEstimatePricingReview>>,
+  TError = ErrorType<unknown>,
+>(
+  revisionId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getEstimatePricingReview>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetEstimatePricingReviewQueryKey(revisionId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getEstimatePricingReview>>
+  > = ({ signal }) =>
+    getEstimatePricingReview(revisionId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!revisionId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getEstimatePricingReview>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetEstimatePricingReviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEstimatePricingReview>>
+>;
+export type GetEstimatePricingReviewQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Preview estimate costs, category prices, and margin
+ */
+
+export function useGetEstimatePricingReview<
+  TData = Awaited<ReturnType<typeof getEstimatePricingReview>>,
+  TError = ErrorType<unknown>,
+>(
+  revisionId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getEstimatePricingReview>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetEstimatePricingReviewQueryOptions(
+    revisionId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Apply effective category prices to a draft estimate
+ */
+export const getApplyEstimatePricingUrl = (revisionId: number) => {
+  return `/api/repair-orders/revisions/${revisionId}/pricing-apply`;
+};
+
+export const applyEstimatePricing = async (
+  revisionId: number,
+  options?: RequestInit,
+): Promise<EstimatePricingReview> => {
+  return customFetch<EstimatePricingReview>(
+    getApplyEstimatePricingUrl(revisionId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getApplyEstimatePricingMutationOptions = <
+  TError = ErrorType<WorkflowConflictResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyEstimatePricing>>,
+    TError,
+    { revisionId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof applyEstimatePricing>>,
+  TError,
+  { revisionId: number },
+  TContext
+> => {
+  const mutationKey = ["applyEstimatePricing"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof applyEstimatePricing>>,
+    { revisionId: number }
+  > = (props) => {
+    const { revisionId } = props ?? {};
+
+    return applyEstimatePricing(revisionId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApplyEstimatePricingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof applyEstimatePricing>>
+>;
+
+export type ApplyEstimatePricingMutationError =
+  ErrorType<WorkflowConflictResponse>;
+
+/**
+ * @summary Apply effective category prices to a draft estimate
+ */
+export const useApplyEstimatePricing = <
+  TError = ErrorType<WorkflowConflictResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyEstimatePricing>>,
+    TError,
+    { revisionId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof applyEstimatePricing>>,
+  TError,
+  { revisionId: number },
+  TContext
+> => {
+  return useMutation(getApplyEstimatePricingMutationOptions(options));
 };
 
 /**
