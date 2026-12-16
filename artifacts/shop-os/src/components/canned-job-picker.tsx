@@ -16,7 +16,7 @@ interface Props {
 
 export function CannedJobPicker({ open, onClose, onPick }: Props) {
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useQuery<CannedJob[]>({
+  const { data, isLoading, isError } = useQuery<CannedJob[]>({
     queryKey: ["/api/canned-jobs", search],
     queryFn: async () => {
       const r = await fetch(`/api/canned-jobs${search ? `?search=${encodeURIComponent(search)}` : ""}`);
@@ -34,10 +34,12 @@ export function CannedJobPicker({ open, onClose, onPick }: Props) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Wrench className="h-5 w-5" /> Pick a Canned Job</DialogTitle>
         </DialogHeader>
-        <Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
+        <Input placeholder="Search canned jobs…" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
         <div className="space-y-2 mt-2">
           {isLoading ? (
             <div className="text-center py-8"><Loader2 className="h-5 w-5 animate-spin inline" /></div>
+          ) : isError ? (
+            <div className="text-center py-8 text-sm text-destructive">Could not load canned jobs. Check your access and try again.</div>
           ) : items.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground text-sm">No canned jobs found. Create some on the Canned Jobs page first.</div>
           ) : items.map((j) => {

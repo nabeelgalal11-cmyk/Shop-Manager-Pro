@@ -302,6 +302,11 @@ export default function EstimateDetail() {
     }));
     setDraftItems((current) => [...current, ...items]);
   };
+  const openCannedJobs = () => {
+    setDraftItems((estimate?.items ?? []).map(toDraftItem));
+    setIsEditing(true);
+    setCannedJobOpen(true);
+  };
 
   const addAIEstimate = (items: Array<{
     type: "labor" | "part" | "fee" | "discount";
@@ -455,7 +460,7 @@ export default function EstimateDetail() {
                     <Bot className="h-4 w-4 mr-2" /> AI Estimate
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setCannedJobOpen(true)}>
-                    <Wrench className="h-4 w-4 mr-2" /> Find Labor / Job
+                    <Wrench className="h-4 w-4 mr-2" /> Canned Jobs
                   </Button>
                   <Button variant="outline" size="sm" onClick={addDraftItem}>
                     <Plus className="h-4 w-4 mr-2" /> Add Item
@@ -710,6 +715,11 @@ export default function EstimateDetail() {
                 <h3 className="font-semibold">Items</h3>
                 {isDraft && (
                   <div className="flex gap-2">
+                    {can("estimates", "edit") && (
+                      <Button variant="outline" size="sm" onClick={openCannedJobs}>
+                        <Wrench className="h-4 w-4 mr-2" /> Add Canned Job
+                      </Button>
+                    )}
                     {can("estimates", "edit") && (
                       <Button variant="outline" size="sm" onClick={handleApplyPricing} disabled={applyingPricing}>
                         {applyingPricing ? "Applying…" : "Apply category pricing"}
