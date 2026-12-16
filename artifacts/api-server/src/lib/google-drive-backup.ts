@@ -264,10 +264,15 @@ export async function uploadDatabaseBackupToDrive(
 
   if (existing) {
     const existingHash = existing.appProperties?.backupSha256;
+    const existingSize =
+      typeof existing.size === "string" && /^\d+$/.test(existing.size)
+        ? Number(existing.size)
+        : Number.NaN;
     if (
       existing.id &&
       existingHash === input.sha256 &&
-      Number(existing.size) === input.sizeBytes
+      Number.isSafeInteger(existingSize) &&
+      existingSize === input.sizeBytes
     ) {
       return {
         fileId: existing.id,

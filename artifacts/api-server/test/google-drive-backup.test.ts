@@ -226,6 +226,75 @@ test("preserves the existing source label when the other source retries an ident
   });
 });
 
+for (const scenario of [
+  {
+    name: "missing checksum",
+    metadata: (size: number, _sha256: string) => ({ size: String(size) }),
+  },
+  {
+    name: "mismatched size",
+    metadata: (size: number, sha256: string) => ({
+      size: String(size + 1),
+      appProperties: { backupSha256: sha256 },
+    }),
+  },
+]) {
+  test(`rejects a same-name backup with ${scenario.name} without uploading or changing Drive`, async () => {
+    await withBackupFile(Buffer.from("saved dump"), async (filePath, sha256) => {
+      let listCount = 0;
+      let uploadRequests = 0;
+      let metadataWriteRequests = 0;
+      const size = Buffer.byteLength("saved dump");
+      const metadata = scenario.metadata(size, sha256);
+      const proxy: DriveProxy = async (requestPath, options) => {
+        if (requestPath.startsWith("/upload/")) {
+          uploadRequests += 1;
+          throw new Error("A conflicting backup should not be uploaded.");
+        }
+        if (options?.method && options.method !== "GET") {
+          metadataWriteRequests += 1;
+          throw new Error("A conflicting backup's Drive metadata should not be changed.");
+        }
+        if (!requestPath.startsWith("/drive/v3/files?")) {
+          throw new Error(`Unexpected Drive request: ${requestPath}`);
+        }
+        listCount += 1;
+        if (listCount === 1) {
+          return jsonResponse({
+            files: [{
+              id: "folder-1",
+              name: folderName,
+              mimeType: "application/vnd.google-apps.folder",
+            }],
+          });
+        }
+        return jsonResponse({
+          files: [{
+            id: "drive-file-1",
+            name: "915motors-production-20260929T060000Z.dump",
+            ...metadata,
+          }],
+        });
+      };
+
+      await assert.rejects(
+        uploadDatabaseBackupToDrive({
+          filePath,
+          fileName: "915motors-production-20260929T060000Z.dump",
+          sizeBytes: size,
+          sha256,
+          source: "github-actions",
+          proxy,
+        }),
+        /different backup already exists with this file name/,
+      );
+      assert.equal(listCount, 2);
+      assert.equal(uploadRequests, 0);
+      assert.equal(metadataWriteRequests, 0);
+    });
+  });
+}
+
 test("continues only after Drive acknowledges each complete resumable chunk", async () => {
   const chunkSize = 8 * 1024 * 1024;
   await withBackupFile(
