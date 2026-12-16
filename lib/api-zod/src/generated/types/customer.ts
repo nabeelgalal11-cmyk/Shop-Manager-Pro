@@ -22,6 +22,25 @@ export interface Customer {
   categoryId?: number | null;
   preferredChannel?: CustomerPreferredChannel;
   smsOptOut?: string;
+  smsMarketingConsent?: boolean;
+  /** @nullable */
+  smsMarketingConsentAt?: Date | null;
+  /** @nullable */
+  smsMarketingConsentSource?: string | null;
+  /** @nullable */
+  smsMarketingOptOutAt?: Date | null;
+  /** @nullable */
+  smsMarketingOptOutSource?: string | null;
+  emailMarketingConsent?: boolean;
+  /** @nullable */
+  emailMarketingConsentAt?: Date | null;
+  /** @nullable */
+  emailMarketingConsentSource?: string | null;
+  emailMarketingOptOut?: boolean;
+  /** @nullable */
+  emailMarketingOptOutAt?: Date | null;
+  /** @nullable */
+  timeZone?: string | null;
   createdAt: Date;
   updatedAt: Date;
   vehicleCount?: number;

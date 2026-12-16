@@ -13,6 +13,7 @@ import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import CustomersNew from "@/pages/customers-new";
 import CustomerDetail from "@/pages/customer-detail";
+import Outreach from "@/pages/outreach";
 import Vehicles from "@/pages/vehicles";
 import VehiclesNew from "@/pages/vehicles-new";
 import VehicleDetail from "@/pages/vehicle-detail";
@@ -150,6 +151,7 @@ function Router() {
         <Route path="/customers" component={Customers} />
         <Route path="/customers/new" component={CustomersNew} />
         <Route path="/customers/:id" component={CustomerDetail} />
+        <Route path="/outreach" component={Outreach} />
 
         <Route path="/vehicles" component={Vehicles} />
         <Route path="/vehicles/new" component={VehiclesNew} />

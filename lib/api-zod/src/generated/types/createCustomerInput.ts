@@ -21,4 +21,14 @@ export interface CreateCustomerInput {
   categoryId?: number | null;
   preferredChannel?: CreateCustomerInputPreferredChannel;
   smsOptOut?: string;
+  /** @nullable */
+  timeZone?: string | null;
+  /** Must be explicitly confirmed by staff; defaults false for existing and new customers. */
+  smsMarketingConsent?: boolean;
+  /** @nullable */
+  smsMarketingConsentSource?: string | null;
+  /** Must be explicitly confirmed by staff; defaults false for existing and new customers. */
+  emailMarketingConsent?: boolean;
+  /** @nullable */
+  emailMarketingConsentSource?: string | null;
 }

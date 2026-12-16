@@ -60,6 +60,10 @@ test("quiet windows use the recipient's local timezone and handle daylight savin
     moveIntoSendWindow(new Date("2026-03-08T16:00:00Z"), "America/Los_Angeles", "08:00", "20:00").toISOString(),
     "2026-03-08T16:00:00.000Z",
   );
+  assert.equal(
+    moveIntoSendWindow(new Date("2026-03-08T09:00:00Z"), "America/Los_Angeles", "02:30", "04:00").toISOString(),
+    "2026-03-08T10:00:00.000Z",
+  );
 });
 
 test("frequency caps suppress one message in seven days and more than three in thirty", () => {

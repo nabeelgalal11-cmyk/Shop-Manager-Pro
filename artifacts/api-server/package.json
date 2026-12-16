@@ -12,6 +12,7 @@
     "test:export-date-range": "node --import tsx --test test/export-date-range.test.ts",
     "test:owner-funding": "node --import tsx --test test/owner-funding.test.ts && NODE_ENV=test node --require tsx/cjs -e \"require('./test/owner-funding-routes.test.ts')\"",
     "test:render-migrations": "node --import tsx --test test/render-migrations.test.ts",
+    "test:outreach": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/outreach-worker.test.ts')\" && node --import tsx --test test/outreach-policy.test.ts test/outreach-tokens.test.ts",
     "test:auth-security": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/auth-security.test.ts')\"",
     "test:oil-reminders": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/oil-change-reminder.test.ts')\"",
     "test:inventory": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/inventory-routes.test.ts')\"",

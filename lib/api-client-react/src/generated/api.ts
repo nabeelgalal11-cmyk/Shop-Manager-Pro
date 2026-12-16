@@ -113,6 +113,14 @@ import type {
   MobileLoginResponse,
   NotFoundErrorResponse,
   OpeningStockInput,
+  OutreachCampaign,
+  OutreachCampaignInput,
+  OutreachCampaignUpdate,
+  OutreachDelivery,
+  OutreachDeliveryList,
+  OutreachPreview,
+  OutreachWorkerResult,
+  OutreachWorkerStatus,
   OwnerFundingEntry,
   OwnerFundingListResponse,
   PartsPricingRule,
@@ -162,6 +170,7 @@ import type {
   SupplierListResponse,
   TimeEntry,
   TimeEntryListResponse,
+  UnsubscribeFromOutreach200,
   UpdateBoardPreferenceInput,
   UpdateCustomerInput,
   UpdateRepairOrderInput,
@@ -11729,5 +11738,882 @@ export const useRestoreDevelopmentBackup = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getRestoreDevelopmentBackupMutationOptions(options));
+    }
+
+export const getListOutreachCampaignsUrl = () => {
+
+
+
+
+  return `/api/outreach/campaigns`
+}
+
+/**
+ * @summary List customer outreach journeys
+ */
+export const listOutreachCampaigns = async ( options?: Parameters<typeof customFetch>[1]): Promise<OutreachCampaign[]> => {
+
+  return customFetch<OutreachCampaign[]>(getListOutreachCampaignsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOutreachCampaignsQueryKey = () => {
+    return [
+    `/api/outreach/campaigns`
+    ] as const;
+    }
+
+
+export const getListOutreachCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listOutreachCampaigns>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOutreachCampaigns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOutreachCampaignsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOutreachCampaigns>>> = ({ signal }) => listOutreachCampaigns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOutreachCampaigns>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOutreachCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listOutreachCampaigns>>>
+export type ListOutreachCampaignsQueryError = ErrorType<unknown>
+
+
+/** @summary List customer outreach journeys */
+export function useListOutreachCampaigns<TData = Awaited<ReturnType<typeof listOutreachCampaigns>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOutreachCampaigns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOutreachCampaignsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOutreachCampaignUrl = () => {
+
+
+
+
+  return `/api/outreach/campaigns`
+}
+
+/**
+ * @summary Create an unapproved outreach journey
+ */
+export const createOutreachCampaign = async (outreachCampaignInput: OutreachCampaignInput, options?: Parameters<typeof customFetch>[1]): Promise<OutreachCampaign> => {
+
+  return customFetch<OutreachCampaign>(getCreateOutreachCampaignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(outreachCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOutreachCampaignMutationKey = () => ['createOutreachCampaign'] as const;
+
+export const getCreateOutreachCampaignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOutreachCampaign>>, TError,CreateOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOutreachCampaign>>, TError,CreateOutreachCampaignMutationVariables, TContext> => {
+
+const mutationKey = getCreateOutreachCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOutreachCampaign>>, CreateOutreachCampaignMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOutreachCampaign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOutreachCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof createOutreachCampaign>>>
+    export type CreateOutreachCampaignMutationBody = BodyType<OutreachCampaignInput>
+    export type CreateOutreachCampaignMutationError = ErrorType<void>
+    export type CreateOutreachCampaignMutationVariables = {data: BodyType<OutreachCampaignInput>}
+
+    /** @summary Create an unapproved outreach journey */
+export const useCreateOutreachCampaign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOutreachCampaign>>, TError,CreateOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createOutreachCampaign>>,
+        TError,
+        CreateOutreachCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOutreachCampaignMutationOptions(options));
+    }
+
+export const getGetOutreachCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/outreach/campaigns/${id}`
+}
+
+/**
+ * @summary Get an outreach journey
+ */
+export const getOutreachCampaign = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OutreachCampaign> => {
+
+  return customFetch<OutreachCampaign>(getGetOutreachCampaignUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOutreachCampaignQueryKey = (id: number,) => {
+    return [
+    `/api/outreach/campaigns/${id}`
+    ] as const;
+    }
+
+
+export const getGetOutreachCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getOutreachCampaign>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOutreachCampaign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOutreachCampaignQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOutreachCampaign>>> = ({ signal }) => getOutreachCampaign(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOutreachCampaign>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOutreachCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getOutreachCampaign>>>
+export type GetOutreachCampaignQueryError = ErrorType<void>
+
+
+/** @summary Get an outreach journey */
+export function useGetOutreachCampaign<TData = Awaited<ReturnType<typeof getOutreachCampaign>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOutreachCampaign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOutreachCampaignQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateOutreachCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/outreach/campaigns/${id}`
+}
+
+/**
+ * @summary Update a draft or pause an active journey
+ */
+export const updateOutreachCampaign = async (id: number,
+    outreachCampaignUpdate: OutreachCampaignUpdate, options?: Parameters<typeof customFetch>[1]): Promise<OutreachCampaign> => {
+
+  return customFetch<OutreachCampaign>(getUpdateOutreachCampaignUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(outreachCampaignUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateOutreachCampaignMutationKey = () => ['updateOutreachCampaign'] as const;
+
+export const getUpdateOutreachCampaignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOutreachCampaign>>, TError,UpdateOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOutreachCampaign>>, TError,UpdateOutreachCampaignMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOutreachCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOutreachCampaign>>, UpdateOutreachCampaignMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOutreachCampaign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOutreachCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateOutreachCampaign>>>
+    export type UpdateOutreachCampaignMutationBody = BodyType<OutreachCampaignUpdate>
+    export type UpdateOutreachCampaignMutationError = ErrorType<void>
+    export type UpdateOutreachCampaignMutationVariables = {id: number;data: BodyType<OutreachCampaignUpdate>}
+
+    /** @summary Update a draft or pause an active journey */
+export const useUpdateOutreachCampaign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOutreachCampaign>>, TError,UpdateOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOutreachCampaign>>,
+        TError,
+        UpdateOutreachCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOutreachCampaignMutationOptions(options));
+    }
+
+export const getPreviewOutreachCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/outreach/campaigns/${id}/preview`
+}
+
+/**
+ * @summary Preview audience eligibility without sending messages
+ */
+export const previewOutreachCampaign = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OutreachPreview> => {
+
+  return customFetch<OutreachPreview>(getPreviewOutreachCampaignUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewOutreachCampaignMutationKey = () => ['previewOutreachCampaign'] as const;
+
+export const getPreviewOutreachCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewOutreachCampaign>>, TError,PreviewOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewOutreachCampaign>>, TError,PreviewOutreachCampaignMutationVariables, TContext> => {
+
+const mutationKey = getPreviewOutreachCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewOutreachCampaign>>, PreviewOutreachCampaignMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  previewOutreachCampaign(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewOutreachCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof previewOutreachCampaign>>>
+
+    export type PreviewOutreachCampaignMutationError = ErrorType<unknown>
+    export type PreviewOutreachCampaignMutationVariables = {id: number}
+
+    /** @summary Preview audience eligibility without sending messages */
+export const usePreviewOutreachCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewOutreachCampaign>>, TError,PreviewOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof previewOutreachCampaign>>,
+        TError,
+        PreviewOutreachCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewOutreachCampaignMutationOptions(options));
+    }
+
+export const getApproveOutreachCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/outreach/campaigns/${id}/approve`
+}
+
+/**
+ * @summary Approve and activate a journey after rechecking consent
+ */
+export const approveOutreachCampaign = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OutreachCampaign> => {
+
+  return customFetch<OutreachCampaign>(getApproveOutreachCampaignUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApproveOutreachCampaignMutationKey = () => ['approveOutreachCampaign'] as const;
+
+export const getApproveOutreachCampaignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveOutreachCampaign>>, TError,ApproveOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveOutreachCampaign>>, TError,ApproveOutreachCampaignMutationVariables, TContext> => {
+
+const mutationKey = getApproveOutreachCampaignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveOutreachCampaign>>, ApproveOutreachCampaignMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveOutreachCampaign(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveOutreachCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof approveOutreachCampaign>>>
+
+    export type ApproveOutreachCampaignMutationError = ErrorType<void>
+    export type ApproveOutreachCampaignMutationVariables = {id: number}
+
+    /** @summary Approve and activate a journey after rechecking consent */
+export const useApproveOutreachCampaign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveOutreachCampaign>>, TError,ApproveOutreachCampaignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveOutreachCampaign>>,
+        TError,
+        ApproveOutreachCampaignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveOutreachCampaignMutationOptions(options));
+    }
+
+export const getListOutreachDeliveriesUrl = (id: number,) => {
+
+
+
+
+  return `/api/outreach/campaigns/${id}/deliveries`
+}
+
+/**
+ * @summary List delivery outcomes for a journey
+ */
+export const listOutreachDeliveries = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OutreachDeliveryList> => {
+
+  return customFetch<OutreachDeliveryList>(getListOutreachDeliveriesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOutreachDeliveriesQueryKey = (id: number,) => {
+    return [
+    `/api/outreach/campaigns/${id}/deliveries`
+    ] as const;
+    }
+
+
+export const getListOutreachDeliveriesQueryOptions = <TData = Awaited<ReturnType<typeof listOutreachDeliveries>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOutreachDeliveries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOutreachDeliveriesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOutreachDeliveries>>> = ({ signal }) => listOutreachDeliveries(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOutreachDeliveries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOutreachDeliveriesQueryResult = NonNullable<Awaited<ReturnType<typeof listOutreachDeliveries>>>
+export type ListOutreachDeliveriesQueryError = ErrorType<unknown>
+
+
+/** @summary List delivery outcomes for a journey */
+export function useListOutreachDeliveries<TData = Awaited<ReturnType<typeof listOutreachDeliveries>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOutreachDeliveries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOutreachDeliveriesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListCustomerOutreachDeliveriesUrl = (customerId: number,) => {
+
+
+
+
+  return `/api/outreach/customers/${customerId}/deliveries`
+}
+
+/**
+ * @summary List outreach outcomes on a customer record
+ */
+export const listCustomerOutreachDeliveries = async (customerId: number, options?: Parameters<typeof customFetch>[1]): Promise<OutreachDelivery[]> => {
+
+  return customFetch<OutreachDelivery[]>(getListCustomerOutreachDeliveriesUrl(customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCustomerOutreachDeliveriesQueryKey = (customerId: number,) => {
+    return [
+    `/api/outreach/customers/${customerId}/deliveries`
+    ] as const;
+    }
+
+
+export const getListCustomerOutreachDeliveriesQueryOptions = <TData = Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>, TError = ErrorType<unknown>>(customerId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCustomerOutreachDeliveriesQueryKey(customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>> = ({ signal }) => listCustomerOutreachDeliveries(customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCustomerOutreachDeliveriesQueryResult = NonNullable<Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>>
+export type ListCustomerOutreachDeliveriesQueryError = ErrorType<unknown>
+
+
+/** @summary List outreach outcomes on a customer record */
+export function useListCustomerOutreachDeliveries<TData = Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>, TError = ErrorType<unknown>>(
+ customerId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomerOutreachDeliveries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCustomerOutreachDeliveriesQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetOutreachWorkerStatusUrl = () => {
+
+
+
+
+  return `/api/outreach/status`
+}
+
+/**
+ * @summary Check whether the scheduled worker has run
+ */
+export const getOutreachWorkerStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<OutreachWorkerStatus> => {
+
+  return customFetch<OutreachWorkerStatus>(getGetOutreachWorkerStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOutreachWorkerStatusQueryKey = () => {
+    return [
+    `/api/outreach/status`
+    ] as const;
+    }
+
+
+export const getGetOutreachWorkerStatusQueryOptions = <TData = Awaited<ReturnType<typeof getOutreachWorkerStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOutreachWorkerStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOutreachWorkerStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOutreachWorkerStatus>>> = ({ signal }) => getOutreachWorkerStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOutreachWorkerStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOutreachWorkerStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getOutreachWorkerStatus>>>
+export type GetOutreachWorkerStatusQueryError = ErrorType<unknown>
+
+
+/** @summary Check whether the scheduled worker has run */
+export function useGetOutreachWorkerStatus<TData = Awaited<ReturnType<typeof getOutreachWorkerStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOutreachWorkerStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOutreachWorkerStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getProcessOutreachWorkerUrl = () => {
+
+
+
+
+  return `/api/outreach/worker/process`
+}
+
+/**
+ * @summary Reconcile and process due outreach jobs
+ */
+export const processOutreachWorker = async ( options?: Parameters<typeof customFetch>[1]): Promise<OutreachWorkerResult> => {
+
+  return customFetch<OutreachWorkerResult>(getProcessOutreachWorkerUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getProcessOutreachWorkerMutationKey = () => ['processOutreachWorker'] as const;
+
+export const getProcessOutreachWorkerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof processOutreachWorker>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof processOutreachWorker>>, TError,void, TContext> => {
+
+const mutationKey = getProcessOutreachWorkerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof processOutreachWorker>>, void> = () => {
+
+
+          return  processOutreachWorker(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProcessOutreachWorkerMutationResult = NonNullable<Awaited<ReturnType<typeof processOutreachWorker>>>
+
+    export type ProcessOutreachWorkerMutationError = ErrorType<void>
+
+
+    /** @summary Reconcile and process due outreach jobs */
+export const useProcessOutreachWorker = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof processOutreachWorker>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof processOutreachWorker>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getProcessOutreachWorkerMutationOptions(options));
+    }
+
+export const getGetOutreachUnsubscribePageUrl = (token: string,) => {
+
+
+
+
+  return `/api/outreach/unsubscribe/${token}`
+}
+
+/**
+ * @summary Confirm an email outreach opt-out
+ */
+export const getOutreachUnsubscribePage = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getGetOutreachUnsubscribePageUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOutreachUnsubscribePageQueryKey = (token: string,) => {
+    return [
+    `/api/outreach/unsubscribe/${token}`
+    ] as const;
+    }
+
+
+export const getGetOutreachUnsubscribePageQueryOptions = <TData = Awaited<ReturnType<typeof getOutreachUnsubscribePage>>, TError = ErrorType<void>>(token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOutreachUnsubscribePage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOutreachUnsubscribePageQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOutreachUnsubscribePage>>> = ({ signal }) => getOutreachUnsubscribePage(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOutreachUnsubscribePage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOutreachUnsubscribePageQueryResult = NonNullable<Awaited<ReturnType<typeof getOutreachUnsubscribePage>>>
+export type GetOutreachUnsubscribePageQueryError = ErrorType<void>
+
+
+/** @summary Confirm an email outreach opt-out */
+export function useGetOutreachUnsubscribePage<TData = Awaited<ReturnType<typeof getOutreachUnsubscribePage>>, TError = ErrorType<void>>(
+ token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOutreachUnsubscribePage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOutreachUnsubscribePageQueryOptions(token,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUnsubscribeFromOutreachUrl = (token: string,) => {
+
+
+
+
+  return `/api/outreach/unsubscribe/${token}`
+}
+
+/**
+ * @summary Record the customer's email outreach opt-out
+ */
+export const unsubscribeFromOutreach = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<UnsubscribeFromOutreach200> => {
+
+  return customFetch<UnsubscribeFromOutreach200>(getUnsubscribeFromOutreachUrl(token),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnsubscribeFromOutreachMutationKey = () => ['unsubscribeFromOutreach'] as const;
+
+export const getUnsubscribeFromOutreachMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unsubscribeFromOutreach>>, TError,UnsubscribeFromOutreachMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unsubscribeFromOutreach>>, TError,UnsubscribeFromOutreachMutationVariables, TContext> => {
+
+const mutationKey = getUnsubscribeFromOutreachMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unsubscribeFromOutreach>>, UnsubscribeFromOutreachMutationVariables> = (props) => {
+          const {token} = props ?? {};
+
+          return  unsubscribeFromOutreach(token,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnsubscribeFromOutreachMutationResult = NonNullable<Awaited<ReturnType<typeof unsubscribeFromOutreach>>>
+
+    export type UnsubscribeFromOutreachMutationError = ErrorType<void>
+    export type UnsubscribeFromOutreachMutationVariables = {token: string}
+
+    /** @summary Record the customer's email outreach opt-out */
+export const useUnsubscribeFromOutreach = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unsubscribeFromOutreach>>, TError,UnsubscribeFromOutreachMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof unsubscribeFromOutreach>>,
+        TError,
+        UnsubscribeFromOutreachMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnsubscribeFromOutreachMutationOptions(options));
     }
 

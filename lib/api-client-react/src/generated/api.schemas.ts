@@ -503,6 +503,25 @@ export interface Customer {
   categoryId?: number | null;
   preferredChannel?: CustomerPreferredChannel;
   smsOptOut?: string;
+  smsMarketingConsent?: boolean;
+  /** @nullable */
+  smsMarketingConsentAt?: string | null;
+  /** @nullable */
+  smsMarketingConsentSource?: string | null;
+  /** @nullable */
+  smsMarketingOptOutAt?: string | null;
+  /** @nullable */
+  smsMarketingOptOutSource?: string | null;
+  emailMarketingConsent?: boolean;
+  /** @nullable */
+  emailMarketingConsentAt?: string | null;
+  /** @nullable */
+  emailMarketingConsentSource?: string | null;
+  emailMarketingOptOut?: boolean;
+  /** @nullable */
+  emailMarketingOptOutAt?: string | null;
+  /** @nullable */
+  timeZone?: string | null;
   createdAt: string;
   updatedAt: string;
   vehicleCount?: number;
@@ -533,6 +552,16 @@ export interface CreateCustomerInput {
   categoryId?: number | null;
   preferredChannel?: CreateCustomerInputPreferredChannel;
   smsOptOut?: string;
+  /** @nullable */
+  timeZone?: string | null;
+  /** Must be explicitly confirmed by staff; defaults false for existing and new customers. */
+  smsMarketingConsent?: boolean;
+  /** @nullable */
+  smsMarketingConsentSource?: string | null;
+  /** Must be explicitly confirmed by staff; defaults false for existing and new customers. */
+  emailMarketingConsent?: boolean;
+  /** @nullable */
+  emailMarketingConsentSource?: string | null;
 }
 
 export type UpdateCustomerInputPreferredChannel = typeof UpdateCustomerInputPreferredChannel[keyof typeof UpdateCustomerInputPreferredChannel];
@@ -558,6 +587,283 @@ export interface UpdateCustomerInput {
   categoryId?: number | null;
   preferredChannel?: UpdateCustomerInputPreferredChannel;
   smsOptOut?: string;
+  /** @nullable */
+  timeZone?: string | null;
+  smsMarketingConsent?: boolean;
+  /** @nullable */
+  smsMarketingConsentSource?: string | null;
+  emailMarketingConsent?: boolean;
+  /** @nullable */
+  emailMarketingConsentSource?: string | null;
+}
+
+export type OutreachCampaignTriggerType = typeof OutreachCampaignTriggerType[keyof typeof OutreachCampaignTriggerType];
+
+
+export const OutreachCampaignTriggerType = {
+  service_due: 'service_due',
+  appointment: 'appointment',
+  declined_work: 'declined_work',
+} as const;
+
+export type OutreachCampaignChannel = typeof OutreachCampaignChannel[keyof typeof OutreachCampaignChannel];
+
+
+export const OutreachCampaignChannel = {
+  sms: 'sms',
+  email: 'email',
+} as const;
+
+export type OutreachCampaignStatus = typeof OutreachCampaignStatus[keyof typeof OutreachCampaignStatus];
+
+
+export const OutreachCampaignStatus = {
+  draft: 'draft',
+  active: 'active',
+  paused: 'paused',
+  cancelled: 'cancelled',
+} as const;
+
+export interface OutreachCampaign {
+  id: number;
+  name: string;
+  triggerType: OutreachCampaignTriggerType;
+  channel: OutreachCampaignChannel;
+  status: OutreachCampaignStatus;
+  offsetMinutes: number;
+  timeZone: string;
+  sendWindowStart: string;
+  sendWindowEnd: string;
+  /** @nullable */
+  subject?: string | null;
+  body: string;
+  /** @nullable */
+  approvedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OutreachCampaignInputTriggerType = typeof OutreachCampaignInputTriggerType[keyof typeof OutreachCampaignInputTriggerType];
+
+
+export const OutreachCampaignInputTriggerType = {
+  service_due: 'service_due',
+  appointment: 'appointment',
+  declined_work: 'declined_work',
+} as const;
+
+export type OutreachCampaignInputChannel = typeof OutreachCampaignInputChannel[keyof typeof OutreachCampaignInputChannel];
+
+
+export const OutreachCampaignInputChannel = {
+  sms: 'sms',
+  email: 'email',
+} as const;
+
+export interface OutreachCampaignInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  triggerType: OutreachCampaignInputTriggerType;
+  channel: OutreachCampaignInputChannel;
+  /**
+     * @minimum -43200
+     * @maximum 43200
+     */
+  offsetMinutes: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  timeZone: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  sendWindowStart: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  sendWindowEnd: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  subject?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body: string;
+}
+
+export type OutreachCampaignUpdateTriggerType = typeof OutreachCampaignUpdateTriggerType[keyof typeof OutreachCampaignUpdateTriggerType];
+
+
+export const OutreachCampaignUpdateTriggerType = {
+  service_due: 'service_due',
+  appointment: 'appointment',
+  declined_work: 'declined_work',
+} as const;
+
+export type OutreachCampaignUpdateChannel = typeof OutreachCampaignUpdateChannel[keyof typeof OutreachCampaignUpdateChannel];
+
+
+export const OutreachCampaignUpdateChannel = {
+  sms: 'sms',
+  email: 'email',
+} as const;
+
+export type OutreachCampaignUpdateStatus = typeof OutreachCampaignUpdateStatus[keyof typeof OutreachCampaignUpdateStatus];
+
+
+export const OutreachCampaignUpdateStatus = {
+  active: 'active',
+  paused: 'paused',
+  cancelled: 'cancelled',
+} as const;
+
+export interface OutreachCampaignUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  triggerType?: OutreachCampaignUpdateTriggerType;
+  channel?: OutreachCampaignUpdateChannel;
+  status?: OutreachCampaignUpdateStatus;
+  /**
+     * @minimum -43200
+     * @maximum 43200
+     */
+  offsetMinutes?: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  timeZone?: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  sendWindowStart?: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  sendWindowEnd?: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  subject?: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 4000
+     */
+  body?: string;
+}
+
+export type OutreachPreviewSuppressed = {[key: string]: number};
+
+export type OutreachPreviewSamplesItem = {
+  customerName: string;
+  /** @nullable */
+  vehicleInfo?: string | null;
+  /** @nullable */
+  subject?: string | null;
+  body: string;
+  scheduledAt?: string;
+  timeZone?: string;
+};
+
+export interface OutreachPreview {
+  total: number;
+  eligible: number;
+  suppressed: OutreachPreviewSuppressed;
+  samples: OutreachPreviewSamplesItem[];
+}
+
+export type OutreachDeliverySourceType = typeof OutreachDeliverySourceType[keyof typeof OutreachDeliverySourceType];
+
+
+export const OutreachDeliverySourceType = {
+  service_due: 'service_due',
+  appointment: 'appointment',
+  declined_work: 'declined_work',
+} as const;
+
+export type OutreachDeliveryChannel = typeof OutreachDeliveryChannel[keyof typeof OutreachDeliveryChannel];
+
+
+export const OutreachDeliveryChannel = {
+  sms: 'sms',
+  email: 'email',
+} as const;
+
+export type OutreachDeliveryStatus = typeof OutreachDeliveryStatus[keyof typeof OutreachDeliveryStatus];
+
+
+export const OutreachDeliveryStatus = {
+  scheduled: 'scheduled',
+  sending: 'sending',
+  sent: 'sent',
+  delivered: 'delivered',
+  failed: 'failed',
+  suppressed: 'suppressed',
+  cancelled: 'cancelled',
+  unknown: 'unknown',
+} as const;
+
+export type OutreachDeliveryAttributionStatus = typeof OutreachDeliveryAttributionStatus[keyof typeof OutreachDeliveryAttributionStatus];
+
+
+export const OutreachDeliveryAttributionStatus = {
+  unknown: 'unknown',
+  response: 'response',
+} as const;
+
+export interface OutreachDelivery {
+  id: number;
+  campaignId: number;
+  campaignName: string;
+  customerId: number;
+  customerName: string;
+  /** @nullable */
+  vehicleId?: number | null;
+  sourceType?: OutreachDeliverySourceType;
+  sourceId?: number;
+  channel: OutreachDeliveryChannel;
+  status: OutreachDeliveryStatus;
+  scheduledAt: string;
+  /** @nullable */
+  sentAt?: string | null;
+  /** @nullable */
+  deliveredAt?: string | null;
+  /** @nullable */
+  failureReason?: string | null;
+  /** @nullable */
+  suppressionReason?: string | null;
+  attributionStatus: OutreachDeliveryAttributionStatus;
+  /** @nullable */
+  responseAt?: string | null;
+  createdAt: string;
+}
+
+export interface OutreachDeliveryList {
+  data: OutreachDelivery[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface OutreachWorkerStatus {
+  configured: boolean;
+  /** @nullable */
+  lastStartedAt: string | null;
+  /** @nullable */
+  lastCompletedAt: string | null;
+}
+
+export interface OutreachWorkerResult {
+  reconciled: number;
+  processed: number;
+  sent: number;
+  failed: number;
+  suppressed: number;
+  unknown: number;
+  rescheduled: number;
 }
 
 export interface CustomerListResponse {
@@ -3062,4 +3368,8 @@ export const GetActivityEntityType = {
   inspection: 'inspection',
   appointment: 'appointment',
 } as const;
+
+export type UnsubscribeFromOutreach200 = {
+  ok: boolean;
+};
 

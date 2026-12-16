@@ -21,4 +21,12 @@ export interface UpdateCustomerInput {
   categoryId?: number | null;
   preferredChannel?: UpdateCustomerInputPreferredChannel;
   smsOptOut?: string;
+  /** @nullable */
+  timeZone?: string | null;
+  smsMarketingConsent?: boolean;
+  /** @nullable */
+  smsMarketingConsentSource?: string | null;
+  emailMarketingConsent?: boolean;
+  /** @nullable */
+  emailMarketingConsentSource?: string | null;
 }

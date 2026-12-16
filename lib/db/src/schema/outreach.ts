@@ -52,6 +52,7 @@ export const outreachDeliveriesTable = pgTable("outreach_deliveries", {
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
   nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
   leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
+  firstAttemptAt: timestamp("first_attempt_at", { withTimezone: true }),
   attemptCount: integer("attempt_count").notNull().default(0),
   subjectSnapshot: text("subject_snapshot"),
   bodySnapshot: text("body_snapshot").notNull(),

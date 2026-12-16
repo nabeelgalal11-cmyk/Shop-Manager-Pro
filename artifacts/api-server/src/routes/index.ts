@@ -45,6 +45,7 @@ import exportsRouter from "./exports.js";
 import squareRouter from "./square.js";
 import ownerFundingRouter from "./owner-funding.js";
 import backupsRouter from "./backups.js";
+import outreachRouter, { outreachPublicRouter } from "./outreach.js";
 
 const router: IRouter = Router();
 
@@ -54,6 +55,7 @@ router.use("/auth", authRouter);
 router.use("/public", publicRouter);
 // Twilio inbound + status webhooks: signature-verified, no session.
 router.use("/twilio", twilioRouter);
+router.use("/outreach", outreachPublicRouter);
 
 // All routes below this point require authentication
 router.use(requireAuth);
@@ -98,5 +100,6 @@ router.use("/activity", activityRouter);
 router.use("/suppliers", suppliersRouter);
 router.use("/exports", exportsRouter);
 router.use("/square", squareRouter);
+router.use("/outreach", outreachRouter);
 
 export default router;

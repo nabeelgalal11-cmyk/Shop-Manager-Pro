@@ -1,7 +1,7 @@
 import twilio from "twilio";
 import type { Twilio } from "twilio";
-import { db, shopSettingsTable, messagesTable, customersTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { db, shopSettingsTable, messagesTable, customersTable, outreachDeliveriesTable } from "@workspace/db";
+import { eq, and, or, sql } from "drizzle-orm";
 import { logger } from "./logger.js";
 
 export interface TwilioSettings {
@@ -45,6 +45,7 @@ export interface SendSmsOpts {
   repairOrderId?: number | null;
   estimateId?: number | null;
   invoiceId?: number | null;
+  outreachDeliveryId?: number | null;
   sentByUserId?: number | null;
   /** When true, ignores the smsOptOut flag (e.g. transactional STOP confirmations). */
   bypassOptOut?: boolean;
@@ -55,7 +56,8 @@ export interface SendSmsResult {
   messageId?: number;
   twilioSid?: string;
   error?: string;
-  reason?: "not_configured" | "no_phone" | "opted_out" | "send_failed";
+  reason?: "not_configured" | "no_phone" | "opted_out" | "send_failed" | "unknown";
+  httpStatus?: number;
 }
 
 /**
@@ -93,6 +95,7 @@ export async function sendSms(opts: SendSmsOpts): Promise<SendSmsResult> {
       repairOrderId: opts.repairOrderId ?? null,
       estimateId: opts.estimateId ?? null,
       invoiceId: opts.invoiceId ?? null,
+      outreachDeliveryId: opts.outreachDeliveryId ?? null,
       direction: "outbound",
       channel: "sms",
       fromNumber: from,
@@ -103,7 +106,7 @@ export async function sendSms(opts: SendSmsOpts): Promise<SendSmsResult> {
     })
     .returning();
 
-  const statusCallback = buildStatusCallbackUrl(stored.id);
+  const statusCallback = buildStatusCallbackUrl(stored.id, opts.outreachDeliveryId);
 
   try {
     const msg = await client.messages.create({
@@ -114,26 +117,43 @@ export async function sendSms(opts: SendSmsOpts): Promise<SendSmsResult> {
     });
     await db
       .update(messagesTable)
-      .set({ status: "sent", twilioSid: msg.sid, updatedAt: new Date() })
+      .set({
+        status: sql`CASE
+          WHEN ${messagesTable.status} IN ('delivered', 'failed', 'undelivered') THEN ${messagesTable.status}
+          ELSE 'sent'
+        END`,
+        twilioSid: msg.sid,
+        updatedAt: new Date(),
+      })
       .where(eq(messagesTable.id, stored.id));
     return { ok: true, messageId: stored.id, twilioSid: msg.sid };
   } catch (err: any) {
     const reason = err?.message || "Twilio send failed";
+    const hasDefinitiveHttpResponse = Number.isFinite(err?.status) && Number(err.status) >= 400 && Number(err.status) < 500;
+    if (!hasDefinitiveHttpResponse) {
+      await db
+        .update(messagesTable)
+        .set({ status: "unknown", failureReason: reason, updatedAt: new Date() })
+        .where(eq(messagesTable.id, stored.id));
+      logger.error({ err: reason, customerId: opts.customerId }, "Twilio send result is ambiguous");
+      return { ok: false, reason: "unknown", error: reason, messageId: stored.id, httpStatus: Number(err?.status) || undefined };
+    }
     await db
       .update(messagesTable)
       .set({ status: "failed", failureReason: reason, updatedAt: new Date() })
       .where(eq(messagesTable.id, stored.id));
     logger.error({ err: reason, customerId: opts.customerId }, "Twilio send failed");
-    return { ok: false, reason: "send_failed", error: reason, messageId: stored.id };
+    return { ok: false, reason: "send_failed", error: reason, messageId: stored.id, httpStatus: Number(err?.status) || undefined };
   }
 }
 
-function buildStatusCallbackUrl(_messageId: number): string | undefined {
+function buildStatusCallbackUrl(messageId: number, outreachDeliveryId?: number | null): string | undefined {
   const base = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "");
   if (!base) return undefined;
-  // Twilio posts the MessageSid back; we look the row up by twilio_sid (set
-  // synchronously above) inside the callback handler.
-  return `${base}/api/twilio/status`;
+  const callback = new URL(`${base}/api/twilio/status`);
+  callback.searchParams.set("messageId", String(messageId));
+  if (outreachDeliveryId) callback.searchParams.set("deliveryId", String(outreachDeliveryId));
+  return callback.toString();
 }
 
 /** Find a customer by inbound from-number. Tries E.164 + last-10 digits. */
@@ -158,16 +178,41 @@ export async function findCustomerByPhone(rawFrom: string): Promise<{ id: number
 export async function applyOptOutKeyword(customerId: number, body: string): Promise<"opt_out" | "opt_in" | null> {
   const word = body.trim().toUpperCase();
   if (["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(word)) {
+    const now = new Date();
     await db
       .update(customersTable)
-      .set({ smsOptOut: "true", updatedAt: new Date() })
+      .set({
+        smsOptOut: "true",
+        smsMarketingConsent: false,
+        smsMarketingConsentAt: null,
+        smsMarketingConsentSource: null,
+        smsMarketingOptOutAt: now,
+        smsMarketingOptOutSource: "SMS STOP keyword",
+        updatedAt: now,
+      })
       .where(eq(customersTable.id, customerId));
+    await db.update(outreachDeliveriesTable)
+      .set({ status: "cancelled", suppressionReason: "sms_opt_out", updatedAt: now })
+      .where(and(
+        eq(outreachDeliveriesTable.customerId, customerId),
+        eq(outreachDeliveriesTable.channel, "sms"),
+        or(eq(outreachDeliveriesTable.status, "scheduled"), eq(outreachDeliveriesTable.status, "sending")),
+      ));
     return "opt_out";
   }
   if (["START", "UNSTOP", "YES"].includes(word)) {
+    const now = new Date();
     await db
       .update(customersTable)
-      .set({ smsOptOut: "false", updatedAt: new Date() })
+      .set({
+        smsOptOut: "false",
+        smsMarketingConsent: true,
+        smsMarketingConsentAt: now,
+        smsMarketingConsentSource: "SMS START keyword",
+        smsMarketingOptOutAt: null,
+        smsMarketingOptOutSource: null,
+        updatedAt: now,
+      })
       .where(eq(customersTable.id, customerId));
     return "opt_in";
   }

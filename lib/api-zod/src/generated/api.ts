@@ -514,6 +514,17 @@ export const GetCustomersResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -541,7 +552,12 @@ export const CreateCustomerBody = zod.object({
   "notes": zod.string().optional(),
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
-  "smsOptOut": zod.string().optional()
+  "smsOptOut": zod.string().optional(),
+  "timeZone": zod.string().nullish(),
+  "smsMarketingConsent": zod.boolean().optional().describe('Must be explicitly confirmed by staff; defaults false for existing and new customers.'),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional().describe('Must be explicitly confirmed by staff; defaults false for existing and new customers.'),
+  "emailMarketingConsentSource": zod.string().nullish()
 })
 
 export const CreateCustomerResponse = zod.object({
@@ -558,6 +574,17 @@ export const CreateCustomerResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -587,6 +614,17 @@ export const GetCustomerResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -614,7 +652,12 @@ export const UpdateCustomerBody = zod.object({
   "notes": zod.string().optional(),
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
-  "smsOptOut": zod.string().optional()
+  "smsOptOut": zod.string().optional(),
+  "timeZone": zod.string().nullish(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentSource": zod.string().nullish()
 })
 
 export const UpdateCustomerResponse = zod.object({
@@ -631,6 +674,17 @@ export const UpdateCustomerResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -687,6 +741,17 @@ export const GetCustomerVehiclesResponseItem = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -719,6 +784,17 @@ export const GetCustomerStatementResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -782,6 +858,17 @@ export const GetCustomerStatementResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -819,6 +906,17 @@ export const GetCustomerStatementResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -895,6 +993,17 @@ export const GetVehiclesResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -958,6 +1067,17 @@ export const CreateVehicleResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1005,6 +1125,17 @@ export const GetVehicleResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1068,6 +1199,17 @@ export const UpdateVehicleResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1245,6 +1387,17 @@ export const CreateEstimateResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1282,6 +1435,17 @@ export const CreateEstimateResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1443,6 +1607,17 @@ export const UpdateEstimateResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1480,6 +1655,17 @@ export const UpdateEstimateResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1566,6 +1752,17 @@ export const ConvertEstimateToInvoiceResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1603,6 +1800,17 @@ export const ConvertEstimateToInvoiceResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1757,6 +1965,17 @@ export const CreateInvoiceResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1794,6 +2013,17 @@ export const CreateInvoiceResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -1968,6 +2198,17 @@ export const UpdateInvoiceResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -2005,6 +2246,17 @@ export const UpdateInvoiceResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -2389,6 +2641,17 @@ export const UpdateRepairOrderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -2426,6 +2689,17 @@ export const UpdateRepairOrderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4017,6 +4291,17 @@ export const GetInspectionsResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4114,6 +4399,17 @@ export const CreateInspectionResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4195,6 +4491,17 @@ export const GetInspectionResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4292,6 +4599,17 @@ export const UpdateInspectionResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4357,6 +4675,17 @@ export const GetAppointmentsResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4394,6 +4723,17 @@ export const GetAppointmentsResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4466,6 +4806,17 @@ export const CreateAppointmentResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4503,6 +4854,17 @@ export const CreateAppointmentResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4563,6 +4925,17 @@ export const GetAppointmentResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4600,6 +4973,17 @@ export const GetAppointmentResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4672,6 +5056,17 @@ export const UpdateAppointmentResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -4709,6 +5104,17 @@ export const UpdateAppointmentResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5561,6 +5967,17 @@ export const GetRemindersResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5598,6 +6015,17 @@ export const GetRemindersResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5662,6 +6090,17 @@ export const CreateReminderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5699,6 +6138,17 @@ export const CreateReminderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5744,6 +6194,17 @@ export const GetReminderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5781,6 +6242,17 @@ export const GetReminderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5845,6 +6317,17 @@ export const UpdateReminderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -5882,6 +6365,17 @@ export const UpdateReminderResponse = zod.object({
   "categoryId": zod.int().nullish(),
   "preferredChannel": zod.enum(['email', 'sms', 'both']).optional(),
   "smsOptOut": zod.string().optional(),
+  "smsMarketingConsent": zod.boolean().optional(),
+  "smsMarketingConsentAt": zod.coerce.date().nullish(),
+  "smsMarketingConsentSource": zod.string().nullish(),
+  "smsMarketingOptOutAt": zod.coerce.date().nullish(),
+  "smsMarketingOptOutSource": zod.string().nullish(),
+  "emailMarketingConsent": zod.boolean().optional(),
+  "emailMarketingConsentAt": zod.coerce.date().nullish(),
+  "emailMarketingConsentSource": zod.string().nullish(),
+  "emailMarketingOptOut": zod.boolean().optional(),
+  "emailMarketingOptOutAt": zod.coerce.date().nullish(),
+  "timeZone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "vehicleCount": zod.int().optional(),
@@ -6335,6 +6829,317 @@ export const RestoreDevelopmentBackupResponse = zod.object({
   "database": zod.string()
 }),
   "fileName": zod.string()
+})
+
+
+/**
+ * @summary List customer outreach journeys
+ */
+export const ListOutreachCampaignsResponseItem = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['draft', 'active', 'paused', 'cancelled']),
+  "offsetMinutes": zod.int(),
+  "timeZone": zod.string(),
+  "sendWindowStart": zod.string(),
+  "sendWindowEnd": zod.string(),
+  "subject": zod.string().nullish(),
+  "body": zod.string(),
+  "approvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListOutreachCampaignsResponse = zod.array(ListOutreachCampaignsResponseItem)
+
+
+/**
+ * @summary Create an unapproved outreach journey
+ */
+export const createOutreachCampaignBodyNameMin = 1;
+export const createOutreachCampaignBodyNameMax = 120;
+
+export const createOutreachCampaignBodyOffsetMinutesMin = -43200;
+export const createOutreachCampaignBodyOffsetMinutesMax = 43200;
+
+export const createOutreachCampaignBodyTimeZoneMin = 1;
+export const createOutreachCampaignBodyTimeZoneMax = 100;
+
+export const createOutreachCampaignBodySendWindowStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const createOutreachCampaignBodySendWindowEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const createOutreachCampaignBodySubjectMax = 200;
+
+export const createOutreachCampaignBodyBodyMin = 1;
+export const createOutreachCampaignBodyBodyMax = 4000;
+
+
+
+export const CreateOutreachCampaignBody = zod.object({
+  "name": zod.string().min(createOutreachCampaignBodyNameMin).max(createOutreachCampaignBodyNameMax),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']),
+  "channel": zod.enum(['sms', 'email']),
+  "offsetMinutes": zod.int().min(createOutreachCampaignBodyOffsetMinutesMin).max(createOutreachCampaignBodyOffsetMinutesMax),
+  "timeZone": zod.string().min(createOutreachCampaignBodyTimeZoneMin).max(createOutreachCampaignBodyTimeZoneMax),
+  "sendWindowStart": zod.string().regex(createOutreachCampaignBodySendWindowStartRegExp),
+  "sendWindowEnd": zod.string().regex(createOutreachCampaignBodySendWindowEndRegExp),
+  "subject": zod.string().max(createOutreachCampaignBodySubjectMax).nullish(),
+  "body": zod.string().min(createOutreachCampaignBodyBodyMin).max(createOutreachCampaignBodyBodyMax)
+})
+
+export const CreateOutreachCampaignResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['draft', 'active', 'paused', 'cancelled']),
+  "offsetMinutes": zod.int(),
+  "timeZone": zod.string(),
+  "sendWindowStart": zod.string(),
+  "sendWindowEnd": zod.string(),
+  "subject": zod.string().nullish(),
+  "body": zod.string(),
+  "approvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get an outreach journey
+ */
+export const GetOutreachCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetOutreachCampaignResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['draft', 'active', 'paused', 'cancelled']),
+  "offsetMinutes": zod.int(),
+  "timeZone": zod.string(),
+  "sendWindowStart": zod.string(),
+  "sendWindowEnd": zod.string(),
+  "subject": zod.string().nullish(),
+  "body": zod.string(),
+  "approvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a draft or pause an active journey
+ */
+export const UpdateOutreachCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateOutreachCampaignBodyNameMin = 1;
+export const updateOutreachCampaignBodyNameMax = 120;
+
+export const updateOutreachCampaignBodyOffsetMinutesMin = -43200;
+export const updateOutreachCampaignBodyOffsetMinutesMax = 43200;
+
+export const updateOutreachCampaignBodyTimeZoneMin = 1;
+export const updateOutreachCampaignBodyTimeZoneMax = 100;
+
+export const updateOutreachCampaignBodySendWindowStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateOutreachCampaignBodySendWindowEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateOutreachCampaignBodySubjectMax = 200;
+
+export const updateOutreachCampaignBodyBodyMin = 1;
+export const updateOutreachCampaignBodyBodyMax = 4000;
+
+
+
+export const UpdateOutreachCampaignBody = zod.object({
+  "name": zod.string().min(updateOutreachCampaignBodyNameMin).max(updateOutreachCampaignBodyNameMax).optional(),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']).optional(),
+  "channel": zod.enum(['sms', 'email']).optional(),
+  "status": zod.enum(['active', 'paused', 'cancelled']).optional(),
+  "offsetMinutes": zod.int().min(updateOutreachCampaignBodyOffsetMinutesMin).max(updateOutreachCampaignBodyOffsetMinutesMax).optional(),
+  "timeZone": zod.string().min(updateOutreachCampaignBodyTimeZoneMin).max(updateOutreachCampaignBodyTimeZoneMax).optional(),
+  "sendWindowStart": zod.string().regex(updateOutreachCampaignBodySendWindowStartRegExp).optional(),
+  "sendWindowEnd": zod.string().regex(updateOutreachCampaignBodySendWindowEndRegExp).optional(),
+  "subject": zod.string().max(updateOutreachCampaignBodySubjectMax).nullish(),
+  "body": zod.string().min(updateOutreachCampaignBodyBodyMin).max(updateOutreachCampaignBodyBodyMax).optional()
+})
+
+export const UpdateOutreachCampaignResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['draft', 'active', 'paused', 'cancelled']),
+  "offsetMinutes": zod.int(),
+  "timeZone": zod.string(),
+  "sendWindowStart": zod.string(),
+  "sendWindowEnd": zod.string(),
+  "subject": zod.string().nullish(),
+  "body": zod.string(),
+  "approvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Preview audience eligibility without sending messages
+ */
+export const PreviewOutreachCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const PreviewOutreachCampaignResponse = zod.object({
+  "total": zod.int(),
+  "eligible": zod.int(),
+  "suppressed": zod.record(zod.string(), zod.int()),
+  "samples": zod.array(zod.object({
+  "customerName": zod.string(),
+  "vehicleInfo": zod.string().nullish(),
+  "subject": zod.string().nullish(),
+  "body": zod.string(),
+  "scheduledAt": zod.coerce.date().optional(),
+  "timeZone": zod.string().optional()
+}))
+})
+
+
+/**
+ * @summary Approve and activate a journey after rechecking consent
+ */
+export const ApproveOutreachCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ApproveOutreachCampaignResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "triggerType": zod.enum(['service_due', 'appointment', 'declined_work']),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['draft', 'active', 'paused', 'cancelled']),
+  "offsetMinutes": zod.int(),
+  "timeZone": zod.string(),
+  "sendWindowStart": zod.string(),
+  "sendWindowEnd": zod.string(),
+  "subject": zod.string().nullish(),
+  "body": zod.string(),
+  "approvedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List delivery outcomes for a journey
+ */
+export const ListOutreachDeliveriesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListOutreachDeliveriesResponse = zod.object({
+  "data": zod.array(zod.object({
+  "id": zod.int(),
+  "campaignId": zod.int(),
+  "campaignName": zod.string(),
+  "customerId": zod.int(),
+  "customerName": zod.string(),
+  "vehicleId": zod.int().nullish(),
+  "sourceType": zod.enum(['service_due', 'appointment', 'declined_work']).optional(),
+  "sourceId": zod.int().optional(),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['scheduled', 'sending', 'sent', 'delivered', 'failed', 'suppressed', 'cancelled', 'unknown']),
+  "scheduledAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "failureReason": zod.string().nullish(),
+  "suppressionReason": zod.string().nullish(),
+  "attributionStatus": zod.enum(['unknown', 'response']),
+  "responseAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})),
+  "total": zod.int(),
+  "page": zod.int(),
+  "limit": zod.int()
+})
+
+
+/**
+ * @summary List outreach outcomes on a customer record
+ */
+export const ListCustomerOutreachDeliveriesParams = zod.object({
+  "customerId": zod.coerce.number().int()
+})
+
+export const ListCustomerOutreachDeliveriesResponseItem = zod.object({
+  "id": zod.int(),
+  "campaignId": zod.int(),
+  "campaignName": zod.string(),
+  "customerId": zod.int(),
+  "customerName": zod.string(),
+  "vehicleId": zod.int().nullish(),
+  "sourceType": zod.enum(['service_due', 'appointment', 'declined_work']).optional(),
+  "sourceId": zod.int().optional(),
+  "channel": zod.enum(['sms', 'email']),
+  "status": zod.enum(['scheduled', 'sending', 'sent', 'delivered', 'failed', 'suppressed', 'cancelled', 'unknown']),
+  "scheduledAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "failureReason": zod.string().nullish(),
+  "suppressionReason": zod.string().nullish(),
+  "attributionStatus": zod.enum(['unknown', 'response']),
+  "responseAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const ListCustomerOutreachDeliveriesResponse = zod.array(ListCustomerOutreachDeliveriesResponseItem)
+
+
+/**
+ * @summary Check whether the scheduled worker has run
+ */
+export const GetOutreachWorkerStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "lastStartedAt": zod.coerce.date().nullable(),
+  "lastCompletedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Reconcile and process due outreach jobs
+ */
+export const ProcessOutreachWorkerResponse = zod.object({
+  "reconciled": zod.int(),
+  "processed": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "suppressed": zod.int(),
+  "unknown": zod.int(),
+  "rescheduled": zod.int()
+})
+
+
+/**
+ * @summary Confirm an email outreach opt-out
+ */
+export const GetOutreachUnsubscribePageParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const GetOutreachUnsubscribePageResponse = zod.unknown()
+
+
+/**
+ * @summary Record the customer's email outreach opt-out
+ */
+export const UnsubscribeFromOutreachParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const UnsubscribeFromOutreachResponse = zod.object({
+  "ok": zod.boolean()
 })
 
 

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Car, FileText, FileSpreadsheet,
   Wrench, Package, ClipboardCheck, Calendar, CreditCard,
   UserCircle, Clock, Receipt, Bell, Search, BarChart2, BookOpen, Tags, CarFront, ShoppingCart, Settings2,
-  LogOut, Shield, KeyRound, Mail, Truck, AlertTriangle, Plus, Minus, HandCoins, Database, RotateCcw,
+  LogOut, Shield, KeyRound, Mail, Truck, AlertTriangle, Plus, Minus, HandCoins, Database, RotateCcw, Send,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem,
@@ -43,6 +43,7 @@ const navGroups: NavGroup[] = [
   },
   { label: "Management", items: [
       { name: "Customers", href: "/customers", icon: Users, resource: "customers" },
+      { name: "Outreach", href: "/outreach", icon: Send, resource: "outreach" },
       { name: "Vehicles", href: "/vehicles", icon: Car, resource: "vehicles" },
       { name: "Inventory", href: "/inventory", icon: Package, resource: "inventory" },
       { name: "Suppliers", href: "/suppliers", icon: Truck, resource: "suppliers" },
@@ -118,9 +119,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     .filter((g) => g.items.length > 0);
 
   return (
-    <SidebarProvider>
+    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <div className="flex h-screen w-full bg-background overflow-hidden">
-        <Sidebar className="border-r border-sidebar-border shadow-sm" open={sidebarOpen}>
+        <Sidebar className="border-r border-sidebar-border shadow-sm">
           <SidebarHeader className="py-4 px-6 border-b border-sidebar-border">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 bg-primary text-primary-foreground rounded-md flex items-center justify-center font-bold text-xs">

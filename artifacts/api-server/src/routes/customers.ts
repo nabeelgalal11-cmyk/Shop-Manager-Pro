@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { customersTable, vehiclesTable, invoicesTable, invoiceItemsTable, repairOrdersTable, customerCategoriesTable } from "@workspace/db";
 import { and, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { requirePermission } from "../lib/auth.js";
+import { isValidTimeZone } from "../lib/outreach-policy.js";
 
 const router: Router = Router();
 router.use(requirePermission("customers", "view"));
@@ -67,7 +68,22 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", requirePermission("customers", "create"), async (req, res) => {
-  const { firstName, lastName, email, phone, address, city, state, zip, notes, categoryId, preferredChannel, smsOptOut, taxExempt, taxExemptNumber } = req.body;
+  const {
+    firstName, lastName, email, phone, address, city, state, zip, notes, categoryId,
+    preferredChannel, smsOptOut, taxExempt, taxExemptNumber, timeZone,
+    smsMarketingConsent, smsMarketingConsentSource,
+    emailMarketingConsent, emailMarketingConsentSource,
+  } = req.body;
+  const consentError = validateConsentInput({
+    smsMarketingConsent, smsMarketingConsentSource,
+    emailMarketingConsent, emailMarketingConsentSource,
+    timeZone,
+  });
+  if (consentError) return res.status(400).json({ error: consentError });
+  if (smsOptOut === "true" && smsMarketingConsent === true) {
+    return res.status(400).json({ error: "A customer cannot be opted out of SMS and opted in to SMS marketing at the same time" });
+  }
+  const consentedAt = new Date();
   const [customer] = await db.insert(customersTable).values({
     firstName, lastName, email, phone, address, city, state, zip, notes,
     categoryId: categoryId || null,
@@ -75,6 +91,15 @@ router.post("/", requirePermission("customers", "create"), async (req, res) => {
     taxExemptNumber: taxExemptNumber || null,
     ...(preferredChannel && ["email", "sms", "both"].includes(preferredChannel) ? { preferredChannel } : {}),
     ...(smsOptOut === "true" || smsOptOut === "false" ? { smsOptOut } : {}),
+    timeZone: typeof timeZone === "string" && timeZone.trim() ? timeZone.trim() : null,
+    smsMarketingConsent: smsOptOut === "true" ? false : smsMarketingConsent === true,
+    smsMarketingConsentAt: smsOptOut === "true" ? null : smsMarketingConsent === true ? consentedAt : null,
+    smsMarketingConsentSource: smsOptOut === "true" ? null : smsMarketingConsent === true ? smsMarketingConsentSource.trim() : null,
+    smsMarketingOptOutAt: smsOptOut === "true" ? consentedAt : null,
+    smsMarketingOptOutSource: smsOptOut === "true" ? "Staff recorded SMS opt-out" : null,
+    emailMarketingConsent: emailMarketingConsent === true,
+    emailMarketingConsentAt: emailMarketingConsent === true ? consentedAt : null,
+    emailMarketingConsentSource: emailMarketingConsent === true ? emailMarketingConsentSource.trim() : null,
   }).returning();
   res.status(201).json({ ...customer, vehicleCount: 0, totalBilled: 0, totalPaid: 0 });
 });
@@ -92,14 +117,72 @@ router.get("/:id", async (req, res) => {
 
 router.put("/:id", requirePermission("customers", "edit"), async (req, res) => {
   const id = Number(req.params.id);
-  const { firstName, lastName, email, phone, address, city, state, zip, notes, categoryId, preferredChannel, smsOptOut, taxExempt, taxExemptNumber } = req.body;
+  const {
+    firstName, lastName, email, phone, address, city, state, zip, notes, categoryId,
+    preferredChannel, smsOptOut, taxExempt, taxExemptNumber, timeZone,
+    smsMarketingConsent, smsMarketingConsentSource,
+    emailMarketingConsent, emailMarketingConsentSource,
+  } = req.body;
+  const consentError = validateConsentInput({
+    smsMarketingConsent, smsMarketingConsentSource,
+    emailMarketingConsent, emailMarketingConsentSource,
+    timeZone,
+  });
+  if (consentError) return res.status(400).json({ error: consentError });
+  const [currentCustomer] = await db.select({
+    id: customersTable.id,
+    smsMarketingConsent: customersTable.smsMarketingConsent,
+    smsMarketingConsentAt: customersTable.smsMarketingConsentAt,
+    smsOptOut: customersTable.smsOptOut,
+    smsMarketingOptOutAt: customersTable.smsMarketingOptOutAt,
+    smsMarketingOptOutSource: customersTable.smsMarketingOptOutSource,
+    emailMarketingConsent: customersTable.emailMarketingConsent,
+    emailMarketingConsentAt: customersTable.emailMarketingConsentAt,
+  }).from(customersTable).where(eq(customersTable.id, id));
+  if (!currentCustomer) return res.status(404).json({ error: "Customer not found" });
+  if (
+    currentCustomer.smsOptOut === "true" &&
+    (smsOptOut === "false" || smsMarketingConsent === true)
+  ) {
+    return res.status(409).json({ error: "The customer must reply START before SMS consent can be restored" });
+  }
+  if (smsOptOut === "true" && smsMarketingConsent === true) {
+    return res.status(400).json({ error: "A customer cannot be opted out of SMS and opted in to SMS marketing at the same time" });
+  }
+  const consentedAt = new Date();
   const [customer] = await db.update(customersTable).set({
     firstName, lastName, email, phone, address, city, state, zip, notes,
     categoryId: categoryId || null,
     taxExempt: taxExempt === true || taxExempt === "true",
     taxExemptNumber: taxExemptNumber || null,
     ...(preferredChannel && ["email", "sms", "both"].includes(preferredChannel) ? { preferredChannel } : {}),
-    ...(smsOptOut === "true" || smsOptOut === "false" ? { smsOptOut } : {}),
+    ...(smsOptOut === "true" ? {
+      smsOptOut: "true",
+      smsMarketingConsent: false,
+      smsMarketingConsentAt: null,
+      smsMarketingConsentSource: null,
+      smsMarketingOptOutAt: currentCustomer.smsMarketingOptOutAt ?? consentedAt,
+      smsMarketingOptOutSource: currentCustomer.smsMarketingOptOutSource ?? "Staff recorded SMS opt-out",
+    } : smsOptOut === "false" ? { smsOptOut: "false" } : {}),
+    ...(typeof timeZone === "string" || timeZone === null
+      ? { timeZone: typeof timeZone === "string" && timeZone.trim() ? timeZone.trim() : null }
+      : {}),
+    ...(typeof smsMarketingConsent === "boolean" ? {
+      smsMarketingConsent,
+      smsMarketingConsentAt: smsMarketingConsent
+        ? currentCustomer.smsMarketingConsent ? currentCustomer.smsMarketingConsentAt ?? consentedAt : consentedAt
+        : null,
+      smsMarketingConsentSource: smsMarketingConsent ? smsMarketingConsentSource.trim() : null,
+      ...(smsMarketingConsent ? { smsMarketingOptOutAt: null, smsMarketingOptOutSource: null } : {}),
+    } : {}),
+    ...(typeof emailMarketingConsent === "boolean" ? {
+      emailMarketingConsent,
+      emailMarketingConsentAt: emailMarketingConsent
+        ? currentCustomer.emailMarketingConsent ? currentCustomer.emailMarketingConsentAt ?? consentedAt : consentedAt
+        : null,
+      emailMarketingConsentSource: emailMarketingConsent ? emailMarketingConsentSource.trim() : null,
+      ...(emailMarketingConsent ? { emailMarketingOptOut: false, emailMarketingOptOutAt: null } : {}),
+    } : {}),
     updatedAt: new Date(),
   }).where(eq(customersTable.id, id)).returning();
   if (!customer) return res.status(404).json({ error: "Customer not found" });
@@ -161,3 +244,37 @@ router.get("/:id/statement", async (req, res) => {
 });
 
 export default router;
+
+function validateConsentInput(input: {
+  smsMarketingConsent?: unknown;
+  smsMarketingConsentSource?: unknown;
+  emailMarketingConsent?: unknown;
+  emailMarketingConsentSource?: unknown;
+  timeZone?: unknown;
+}): string | null {
+  if (input.smsMarketingConsent !== undefined && typeof input.smsMarketingConsent !== "boolean") {
+    return "SMS marketing consent must be true or false";
+  }
+  if (input.emailMarketingConsent !== undefined && typeof input.emailMarketingConsent !== "boolean") {
+    return "Email marketing consent must be true or false";
+  }
+  if (input.smsMarketingConsent === true &&
+      (typeof input.smsMarketingConsentSource !== "string" || !input.smsMarketingConsentSource.trim())) {
+    return "Record how SMS marketing consent was received";
+  }
+  if (input.emailMarketingConsent === true &&
+      (typeof input.emailMarketingConsentSource !== "string" || !input.emailMarketingConsentSource.trim())) {
+    return "Record how email marketing consent was received";
+  }
+  if (typeof input.smsMarketingConsentSource === "string" && input.smsMarketingConsentSource.length > 200) {
+    return "SMS consent source must be 200 characters or fewer";
+  }
+  if (typeof input.emailMarketingConsentSource === "string" && input.emailMarketingConsentSource.length > 200) {
+    return "Email consent source must be 200 characters or fewer";
+  }
+  if (input.timeZone !== undefined && input.timeZone !== null && input.timeZone !== "" &&
+      (typeof input.timeZone !== "string" || !isValidTimeZone(input.timeZone))) {
+    return "Use a valid IANA time zone, such as America/New_York";
+  }
+  return null;
+}

@@ -357,3 +357,99 @@ export async function sendTemplatedEmail(
   logger.warn("Neither RESEND_API_KEY nor SMTP_* configured; skipping email send");
   return { ok: false, error: "Email not configured" };
 }
+
+export interface OutreachEmailResult {
+  outcome: "sent" | "failed" | "unknown";
+  id?: string;
+  provider?: string;
+  error?: string;
+  httpStatus?: number;
+  retryAfterSeconds?: number;
+}
+
+/**
+ * Send marketing outreach with a stable Resend idempotency key. SMTP can accept
+ * a message before a network error, so SMTP failures are always ambiguous and
+ * must never be retried automatically.
+ */
+export async function sendOutreachEmail(opts: {
+  toEmail: string;
+  subject: string;
+  html: string;
+  idempotencyKey: string;
+}): Promise<OutreachEmailResult> {
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.SMTP_FROM?.trim() ||
+    process.env.SMTP_USER?.trim();
+  const from = `915motors <${fromEmail || "onboarding@resend.dev"}>`;
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (apiKey) {
+    try {
+      const response = await fetch(RESEND_API, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": opts.idempotencyKey,
+        },
+        body: JSON.stringify({
+          from,
+          to: [opts.toEmail],
+          subject: opts.subject,
+          html: opts.html,
+          reply_to: fromEmail,
+        }),
+      });
+      const body = await response.text();
+      let data: { id?: string; message?: string } = {};
+      try { data = JSON.parse(body); } catch { /* status decides whether body parsing matters */ }
+      if (response.ok) return { outcome: "sent", id: data.id, provider: "resend" };
+      const error = data.message || `Resend returned HTTP ${response.status}`;
+      if (response.status === 429) {
+        const retryAfter = Number(response.headers.get("retry-after"));
+        return {
+          outcome: "failed",
+          provider: "resend",
+          error,
+          httpStatus: response.status,
+          retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60,
+        };
+      }
+      if (response.status >= 500) {
+        return { outcome: "unknown", provider: "resend", error, httpStatus: response.status };
+      }
+      return { outcome: "failed", provider: "resend", error, httpStatus: response.status };
+    } catch (err) {
+      return {
+        outcome: "unknown",
+        provider: "resend",
+        error: err instanceof Error ? err.message : "Resend request outcome is unknown",
+      };
+    }
+  }
+
+  const transporter = getSmtpTransporter();
+  if (!transporter) {
+    return { outcome: "failed", error: "Email provider is not configured" };
+  }
+  try {
+    const info = await transporter.sendMail({
+      from,
+      to: opts.toEmail,
+      subject: opts.subject,
+      html: opts.html,
+      replyTo: fromEmail,
+      envelope: { from: fromEmail, to: opts.toEmail },
+      headers: { "X-ShopOS-Outreach-ID": opts.idempotencyKey.slice(0, 120) },
+    });
+    return { outcome: "sent", id: info.messageId, provider: "smtp" };
+  } catch (err) {
+    return {
+      outcome: "unknown",
+      provider: "smtp",
+      error: err instanceof Error ? err.message : "SMTP send outcome is unknown",
+    };
+  }
+}

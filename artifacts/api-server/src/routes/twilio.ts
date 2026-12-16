@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import twilio from "twilio";
-import { db, messagesTable, customersTable } from "@workspace/db";
-import { and, desc, eq, isNotNull, or } from "drizzle-orm";
+import { db, messagesTable, customersTable, outreachDeliveriesTable } from "@workspace/db";
+import { and, desc, eq, gte, or, sql } from "drizzle-orm";
 import {
   applyOptOutKeyword,
   findCustomerByPhone,
@@ -59,32 +59,28 @@ router.post("/inbound", async (req, res) => {
     return res.status(200).type("text/xml").send("<Response/>");
   }
 
-  // Thread inheritance: link this inbound reply to whatever record the most
-  // recent outbound message to this customer was about (RO/estimate/invoice).
-  // This makes replies show up on the originating record's thread, not just
-  // the customer-level thread.
+  // Link only to the most recent outbound in the last 30 days. If that message
+  // was unrelated to an older campaign, keep campaign attribution unknown.
+  const recentOutboundCutoff = new Date(Date.now() - 30 * 24 * 60 * 60_000);
   const [lastOutbound] = await db
     .select({
       repairOrderId: messagesTable.repairOrderId,
       estimateId: messagesTable.estimateId,
       invoiceId: messagesTable.invoiceId,
+      outreachDeliveryId: messagesTable.outreachDeliveryId,
     })
     .from(messagesTable)
     .where(
       and(
         eq(messagesTable.customerId, matched.id),
         eq(messagesTable.direction, "outbound"),
-        or(
-          isNotNull(messagesTable.repairOrderId),
-          isNotNull(messagesTable.estimateId),
-          isNotNull(messagesTable.invoiceId),
-        ),
+        gte(messagesTable.createdAt, recentOutboundCutoff),
       ),
     )
     .orderBy(desc(messagesTable.createdAt))
     .limit(1);
 
-  await db.insert(messagesTable).values({
+  const [inboundMessage] = await db.insert(messagesTable).values({
     customerId: matched.id,
     direction: "inbound",
     channel: "sms",
@@ -96,7 +92,19 @@ router.post("/inbound", async (req, res) => {
     repairOrderId: lastOutbound?.repairOrderId ?? null,
     estimateId: lastOutbound?.estimateId ?? null,
     invoiceId: lastOutbound?.invoiceId ?? null,
-  });
+    outreachDeliveryId: lastOutbound?.outreachDeliveryId ?? null,
+  }).returning();
+
+  if (lastOutbound?.outreachDeliveryId) {
+    await db.update(outreachDeliveriesTable)
+      .set({
+        attributionStatus: "response",
+        responseAt: new Date(),
+        responseMessageId: inboundMessage.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(outreachDeliveriesTable.id, lastOutbound.outreachDeliveryId));
+  }
 
   // Honor STOP / START in the same lambda so the next outbound is gated.
   const action = await applyOptOutKeyword(matched.id, body);
@@ -132,11 +140,59 @@ router.post("/status", async (req, res) => {
   const errMsg = req.body?.ErrorMessage ? String(req.body.ErrorMessage) : null;
   if (!sid || !status) return res.status(200).end();
 
-  const update: Record<string, unknown> = { status, updatedAt: new Date() };
+  const update: Record<string, unknown> = {
+    status: sql`CASE
+      WHEN ${messagesTable.status} IN ('delivered', 'failed', 'undelivered')
+        AND ${status} IN ('queued', 'sent')
+      THEN ${messagesTable.status}
+      ELSE ${status}
+    END`,
+    updatedAt: new Date(),
+  };
   if (status === "failed" || status === "undelivered") {
     update.failureReason = errMsg || (errCode ? `Twilio error ${errCode}` : "Delivery failed");
   }
-  await db.update(messagesTable).set(update).where(eq(messagesTable.twilioSid, sid));
+  const callbackMessageId = Number(req.query.messageId);
+  const [storedMessage] = await db.select({
+    id: messagesTable.id,
+    outreachDeliveryId: messagesTable.outreachDeliveryId,
+  }).from(messagesTable).where(
+    callbackMessageId > 0
+      ? or(eq(messagesTable.twilioSid, sid), eq(messagesTable.id, callbackMessageId))
+      : eq(messagesTable.twilioSid, sid),
+  ).limit(1);
+  if (storedMessage) {
+    await db.update(messagesTable).set({
+      ...update,
+      twilioSid: sid,
+    }).where(eq(messagesTable.id, storedMessage.id));
+  } else {
+    await db.update(messagesTable).set({ ...update, twilioSid: sid }).where(eq(messagesTable.twilioSid, sid));
+  }
+
+  const callbackDeliveryId = Number(req.query.deliveryId) || storedMessage?.outreachDeliveryId;
+  if (callbackDeliveryId) {
+    const deliveryStatus =
+      status === "delivered" ? "delivered" :
+      status === "failed" || status === "undelivered" ? "failed" :
+      status === "sent" ? "sent" :
+      null;
+    if (deliveryStatus) {
+      await db.update(outreachDeliveriesTable).set({
+        status: sql`CASE
+          WHEN ${outreachDeliveriesTable.status} IN ('delivered', 'failed')
+            AND ${deliveryStatus} = 'sent'
+          THEN ${outreachDeliveriesTable.status}
+          ELSE ${deliveryStatus}
+        END`,
+        ...(sid ? { providerMessageId: sid } : {}),
+        ...(deliveryStatus === "sent" ? { sentAt: sql`COALESCE(${outreachDeliveriesTable.sentAt}, ${new Date()})` } : {}),
+        ...(deliveryStatus === "delivered" ? { deliveredAt: new Date() } : {}),
+        ...(deliveryStatus === "failed" ? { failureReason: errMsg || (errCode ? `Twilio error ${errCode}` : "SMS delivery failed") } : {}),
+        updatedAt: new Date(),
+      }).where(eq(outreachDeliveriesTable.id, callbackDeliveryId));
+    }
+  }
   res.status(200).end();
 });
 

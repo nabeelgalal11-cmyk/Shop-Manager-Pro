@@ -109,12 +109,31 @@ export function moveIntoSendWindow(
   const parts = localParts(scheduledAt, timeZone);
   const localDate = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
   const localTime = `${String(parts.hour).padStart(2, "0")}:${String(parts.minute).padStart(2, "0")}`;
-  if (localTime < windowStart) return localDateTimeToUtc(localDate, windowStart, timeZone);
+  if (localTime < windowStart) return firstValidLocalTime(localDate, windowStart, windowEnd, timeZone);
   if (localTime < windowEnd) return scheduledAt;
 
   const nextDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
   const nextLocalDate = `${nextDay.getUTCFullYear()}-${String(nextDay.getUTCMonth() + 1).padStart(2, "0")}-${String(nextDay.getUTCDate()).padStart(2, "0")}`;
-  return localDateTimeToUtc(nextLocalDate, windowStart, timeZone);
+  return firstValidLocalTime(nextLocalDate, windowStart, windowEnd, timeZone);
+}
+
+function firstValidLocalTime(date: string, start: string, end: string, timeZone: string): Date {
+  const [startHour, startMinute] = start.split(":").map(Number);
+  const [endHour, endMinute] = end.split(":").map(Number);
+  const startTotal = startHour * 60 + startMinute;
+  const endTotal = endHour * 60 + endMinute;
+  for (let minute = startTotal; minute < endTotal; minute += 1) {
+    const candidate = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+    try {
+      return localDateTimeToUtc(date, candidate, timeZone);
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("does not exist")) throw error;
+    }
+  }
+  const nextDate = new Date(`${date}T12:00:00Z`);
+  nextDate.setUTCDate(nextDate.getUTCDate() + 1);
+  const nextLocalDate = `${nextDate.getUTCFullYear()}-${String(nextDate.getUTCMonth() + 1).padStart(2, "0")}-${String(nextDate.getUTCDate()).padStart(2, "0")}`;
+  return localDateTimeToUtc(nextLocalDate, start, timeZone);
 }
 
 export function getOutreachEligibility(

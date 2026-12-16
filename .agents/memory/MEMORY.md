@@ -23,3 +23,4 @@
 - [Playwright Chromium path](playwright-chromium-path.md) — In this workspace, run browser tests with the installed Chromium path instead of downloading Playwright's pinned browser.
 - [Private inspection object storage](private-inspection-object-storage.md) — inspection photo URLs need inspection permissions; current upload flow does not populate the generic GCS ACL metadata.
 - [Oil-change reminders](oil-change-reminders.md) — save next due date and mileage with a red manual-print reminder; direct NIIMBOT integration was dropped.
+- [Customer outreach safety](customer-outreach-safety.md) — campaigns require staff approval and channel-specific consent; ambiguous provider outcomes must not be retried automatically.

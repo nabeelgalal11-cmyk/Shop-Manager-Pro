@@ -6,6 +6,7 @@ import {
   useGetCustomerVehicles, getGetCustomerVehiclesQueryKey,
   useGetCustomerStatement, getGetCustomerStatementQueryKey,
   useDeleteCustomer, useUpdateCustomer,
+  useListCustomerOutreachDeliveries, getListCustomerOutreachDeliveriesQueryKey,
   type UpdateCustomerInput,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Edit, Trash2, Phone, Mail, MapPin, Car, FileText, Printer, Tag } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Phone, Mail, MapPin, Car, FileText, Printer, Tag, ShieldCheck, MessageSquareText, Clock3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -51,6 +52,11 @@ export default function CustomerDetail() {
     categoryId: "none",
     preferredChannel: "email",
     smsOptOut: "false",
+    smsMarketingConsent: false,
+    smsMarketingConsentSource: "",
+    emailMarketingConsent: false,
+    emailMarketingConsentSource: "",
+    timeZone: "",
   });
   const [taxExempt, setTaxExempt] = useState(false);
   const [taxExemptNumber, setTaxExemptNumber] = useState("");
@@ -58,6 +64,12 @@ export default function CustomerDetail() {
   const { data: customer, isLoading } = useGetCustomer(id, {
     query: { enabled: !!id, queryKey: getGetCustomerQueryKey(id) },
   });
+  const outreachHistoryQuery = useListCustomerOutreachDeliveries(id, {
+    query: { queryKey: getListCustomerOutreachDeliveriesQueryKey(id), enabled: !!id },
+  });
+  const outreachHistory = Array.isArray(outreachHistoryQuery.data)
+    ? outreachHistoryQuery.data
+    : (outreachHistoryQuery.data as any)?.data ?? [];
 
   const { data: categories = [] } = useQuery<Array<{ id: number; name: string }>>({
     queryKey: ["/api/customer-categories"],
@@ -101,6 +113,11 @@ export default function CustomerDetail() {
       categoryId: customer?.categoryId ? String(customer.categoryId) : "none",
       preferredChannel: (customer?.preferredChannel as "email" | "sms" | "both") ?? "email",
       smsOptOut: customer?.smsOptOut ?? "false",
+      smsMarketingConsent: customer?.smsMarketingConsent === true,
+      smsMarketingConsentSource: customer?.smsMarketingConsentSource ?? "",
+      emailMarketingConsent: customer?.emailMarketingConsent === true,
+      emailMarketingConsentSource: customer?.emailMarketingConsentSource ?? "",
+      timeZone: customer?.timeZone ?? "",
     });
     setTaxExempt((customer as any)?.taxExempt === true);
     setTaxExemptNumber((customer as any)?.taxExemptNumber ?? "");
@@ -108,10 +125,11 @@ export default function CustomerDetail() {
   };
 
   const handleSave = () => {
-    const { categoryId, ...rest } = editForm;
+    const { categoryId, timeZone, ...rest } = editForm;
     const payload: UpdateCustomerInput = {
       ...rest,
       categoryId: categoryId && categoryId !== "none" ? Number(categoryId) : null,
+      timeZone: timeZone || null,
       taxExempt,
       taxExemptNumber: taxExemptNumber || null,
     } as any;
@@ -290,6 +308,60 @@ export default function CustomerDetail() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="overflow-hidden border-border shadow-sm">
+        <CardHeader className="border-b bg-muted/20">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5 text-primary" />Marketing permissions</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">Channel-specific consent is separate from preferred contact method.</p>
+            </div>
+            <Badge variant="outline" className="font-mono text-[10px]">{customer.timeZone || "Time zone not set"}</Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-0 divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
+          <div className="py-4 md:pr-6">
+            <div className="flex items-center gap-2 text-sm font-semibold"><MessageSquareText className="h-4 w-4 text-emerald-700" />SMS marketing</div>
+            <div className="mt-3 flex items-center gap-2">
+              <Badge variant="outline" className={customer.smsMarketingConsent ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-100 text-slate-700"}>{customer.smsMarketingConsent ? "Consented" : "No consent"}</Badge>
+              {customer.smsOptOut === "true" && <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">STOP opt-out</Badge>}
+            </div>
+            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+              <p>Consent source: <span className="text-foreground">{customer.smsMarketingConsentSource || "Not recorded"}</span></p>
+              <p>Consent recorded: <span className="text-foreground">{customer.smsMarketingConsentAt ? new Date(customer.smsMarketingConsentAt).toLocaleString() : "Not recorded"}</span></p>
+              {(customer as any).smsMarketingOptOutAt && <p>Opted out: <span className="text-rose-800">{new Date((customer as any).smsMarketingOptOutAt).toLocaleString()} · {(customer as any).smsMarketingOptOutSource || "source not recorded"}</span></p>}
+            </div>
+          </div>
+          <div className="py-4 md:pl-6">
+            <div className="flex items-center gap-2 text-sm font-semibold"><Mail className="h-4 w-4 text-sky-700" />Email marketing</div>
+            <div className="mt-3 flex items-center gap-2">
+              <Badge variant="outline" className={customer.emailMarketingConsent ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-100 text-slate-700"}>{customer.emailMarketingConsent ? "Consented" : "No consent"}</Badge>
+              {customer.emailMarketingOptOut && <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Opted out</Badge>}
+            </div>
+            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+              <p>Consent source: <span className="text-foreground">{customer.emailMarketingConsentSource || "Not recorded"}</span></p>
+              <p>Consent recorded: <span className="text-foreground">{customer.emailMarketingConsentAt ? new Date(customer.emailMarketingConsentAt).toLocaleString() : "Not recorded"}</span></p>
+              {customer.emailMarketingOptOutAt && <p>Opted out: <span className="text-rose-800">{new Date(customer.emailMarketingOptOutAt).toLocaleString()}</span></p>}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="overflow-hidden border-border shadow-sm">
+        <CardHeader className="border-b bg-muted/20">
+          <CardTitle className="flex items-center gap-2 text-lg"><Clock3 className="h-5 w-5 text-primary" />Recent outreach</CardTitle>
+          <p className="text-sm text-muted-foreground">Delivery state and customer response attribution are tracked independently.</p>
+        </CardHeader>
+        <CardContent className="p-0">
+          {outreachHistoryQuery.isLoading ? <div className="space-y-3 p-5"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+            : outreachHistoryQuery.isError ? <div className="p-5 text-sm text-destructive">Could not load outreach history. <button className="underline" onClick={() => outreachHistoryQuery.refetch()}>Retry</button></div>
+            : outreachHistory.length ? <div className="divide-y">{outreachHistory.slice(0, 8).map((delivery: any) => <div key={delivery.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" data-testid={`row-customer-outreach-${delivery.id}`}>
+              <div><p className="text-sm font-medium">{delivery.campaignName}</p><p className="mt-0.5 text-xs text-muted-foreground">{delivery.channel?.toUpperCase()} · {new Date(delivery.scheduledAt).toLocaleString()}{delivery.failureReason ? ` · ${delivery.failureReason}` : delivery.suppressionReason ? ` · ${delivery.suppressionReason}` : ""}</p></div>
+              <div className="flex items-center gap-2"><Badge variant="outline" className={`capitalize ${delivery.status === "delivered" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : delivery.status === "failed" || delivery.status === "cancelled" ? "border-rose-200 bg-rose-50 text-rose-800" : delivery.status === "suppressed" ? "bg-slate-100 text-slate-700" : "bg-amber-50 text-amber-800"}`}>{delivery.status}</Badge><span className="text-xs text-muted-foreground">{delivery.attributionStatus === "response" ? `Response · ${delivery.responseAt ? new Date(delivery.responseAt).toLocaleDateString() : "recorded"}` : "Attribution unknown"}</span></div>
+            </div>)}</div>
+            : <div className="p-8 text-center"><MessageSquareText className="mx-auto h-5 w-5 text-muted-foreground" /><p className="mt-2 text-sm font-medium">No outreach recorded</p><p className="mt-1 text-xs text-muted-foreground">This customer’s scheduled and completed outreach will appear here.</p></div>}
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="vehicles" className="w-full">
         <TabsList className="w-full justify-start border-b rounded-none h-12 bg-transparent p-0">
@@ -505,10 +577,65 @@ export default function CustomerDetail() {
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="false">Subscribed</SelectItem>
+                    <SelectItem value="false" disabled={customer?.smsOptOut === "true"}>Subscribed</SelectItem>
                     <SelectItem value="true">Opted out</SelectItem>
                   </SelectContent>
                 </Select>
+                {customer?.smsOptOut === "true" && <p className="mt-1 text-xs text-muted-foreground">The customer must reply START to clear a STOP opt-out.</p>}
+              </div>
+            </div>
+            <div className="col-span-2 space-y-1.5">
+              <Label>Customer time zone</Label>
+              <Input
+                value={editForm.timeZone || ""}
+                onChange={e => setEditForm(f => ({ ...f, timeZone: e.target.value }))}
+                placeholder="America/New_York"
+                data-testid="input-customer-timezone"
+              />
+              <p className="text-xs text-muted-foreground">Used to interpret scheduled customer outreach windows.</p>
+            </div>
+            <div className="col-span-2 space-y-4 border-t pt-4">
+              <div>
+                <p className="text-sm font-semibold">Marketing consent</p>
+                <p className="mt-1 text-xs text-muted-foreground">Only record a channel as consented when the customer has explicitly agreed. Preferred channel does not grant consent.</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <div className="flex items-start gap-3">
+                  <input
+                    id="sms-marketing-consent" type="checkbox" className="mt-0.5 h-4 w-4 accent-primary"
+                    checked={editForm.smsMarketingConsent === true}
+                    onChange={e => setEditForm(f => ({ ...f, smsMarketingConsent: e.target.checked }))}
+                    disabled={customer?.smsOptOut === "true"}
+                    data-testid="checkbox-sms-marketing-consent"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Label htmlFor="sms-marketing-consent" className="cursor-pointer font-medium">Customer consented to SMS marketing</Label>
+                    <p className="mt-1 text-xs text-muted-foreground">Current SMS STOP state: {editForm.smsOptOut === "true" ? "Opted out" : "Not opted out"}{(customer as any).smsMarketingOptOutAt ? ` · ${new Date((customer as any).smsMarketingOptOutAt).toLocaleString()}` : ""}</p>
+                    {customer?.smsOptOut === "true" && <p className="mt-1 text-xs font-medium text-rose-700">The customer must reply START before SMS consent can be restored.</p>}
+                  </div>
+                </div>
+                <div className="ml-7 mt-3 space-y-1">
+                  <Label htmlFor="sms-consent-source" className="text-xs">Consent source</Label>
+                  <Input id="sms-consent-source" value={editForm.smsMarketingConsentSource || ""} onChange={e => setEditForm(f => ({ ...f, smsMarketingConsentSource: e.target.value }))} placeholder="e.g. signed service form" disabled={customer?.smsOptOut === "true"} data-testid="input-sms-consent-source" />
+                </div>
+              </div>
+              <div className="rounded-lg border p-3">
+                <div className="flex items-start gap-3">
+                  <input
+                    id="email-marketing-consent" type="checkbox" className="mt-0.5 h-4 w-4 accent-primary"
+                    checked={editForm.emailMarketingConsent === true}
+                    onChange={e => setEditForm(f => ({ ...f, emailMarketingConsent: e.target.checked }))}
+                    data-testid="checkbox-email-marketing-consent"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Label htmlFor="email-marketing-consent" className="cursor-pointer font-medium">Customer consented to email marketing</Label>
+                    <p className="mt-1 text-xs text-muted-foreground">Existing opt-out state: {customer.emailMarketingOptOut ? "Opted out" : "Not opted out"}{customer.emailMarketingOptOutAt ? ` · ${new Date(customer.emailMarketingOptOutAt).toLocaleString()}` : ""}</p>
+                  </div>
+                </div>
+                <div className="ml-7 mt-3 space-y-1">
+                  <Label htmlFor="email-consent-source" className="text-xs">Consent source</Label>
+                  <Input id="email-consent-source" value={editForm.emailMarketingConsentSource || ""} onChange={e => setEditForm(f => ({ ...f, emailMarketingConsentSource: e.target.value }))} placeholder="e.g. website signup" data-testid="input-email-consent-source" />
+                </div>
               </div>
             </div>
             <div className="col-span-2 space-y-2 pt-2 border-t">

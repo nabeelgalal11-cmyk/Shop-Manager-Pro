@@ -209,6 +209,8 @@ const CUSTOMER_OUTREACH_SQL = [
      ADD COLUMN IF NOT EXISTS sms_marketing_consent boolean NOT NULL DEFAULT false,
      ADD COLUMN IF NOT EXISTS sms_marketing_consent_at timestamptz,
      ADD COLUMN IF NOT EXISTS sms_marketing_consent_source text,
+     ADD COLUMN IF NOT EXISTS sms_marketing_opt_out_at timestamptz,
+     ADD COLUMN IF NOT EXISTS sms_marketing_opt_out_source text,
      ADD COLUMN IF NOT EXISTS email_marketing_consent boolean NOT NULL DEFAULT false,
      ADD COLUMN IF NOT EXISTS email_marketing_consent_at timestamptz,
      ADD COLUMN IF NOT EXISTS email_marketing_consent_source text,
@@ -248,13 +250,14 @@ const CUSTOMER_OUTREACH_SQL = [
      vehicle_id integer REFERENCES vehicles(id) ON DELETE SET NULL,
      source_type text NOT NULL CHECK (source_type IN ('service_due', 'appointment', 'declined_work')),
      source_id integer NOT NULL,
-     event_key text NOT NULL UNIQUE,
+     event_key text NOT NULL,
      channel text NOT NULL CHECK (channel IN ('sms', 'email')),
      status text NOT NULL DEFAULT 'scheduled'
        CHECK (status IN ('scheduled', 'sending', 'sent', 'delivered', 'failed', 'suppressed', 'cancelled', 'unknown')),
      scheduled_at timestamptz NOT NULL,
      next_attempt_at timestamptz,
      lease_expires_at timestamptz,
+     first_attempt_at timestamptz,
      attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
      subject_snapshot text,
      body_snapshot text NOT NULL,
@@ -269,6 +272,8 @@ const CUSTOMER_OUTREACH_SQL = [
      created_at timestamptz NOT NULL DEFAULT now(),
      updated_at timestamptz NOT NULL DEFAULT now()
    )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS outreach_deliveries_event_key_idx
+     ON outreach_deliveries (event_key)`,
   `CREATE INDEX IF NOT EXISTS outreach_deliveries_due_idx
      ON outreach_deliveries (status, scheduled_at, next_attempt_at)`,
   `CREATE INDEX IF NOT EXISTS outreach_deliveries_customer_idx

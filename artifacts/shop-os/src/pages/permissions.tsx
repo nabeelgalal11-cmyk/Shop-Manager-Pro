@@ -34,6 +34,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   njmvc: "NJMVC Quarterly",
   njmvc_template: "NJMVC Template",
   customers: "Customers",
+  outreach: "Customer Outreach",
   vehicles: "Vehicles",
   inventory: "Inventory",
   payments: "Payments",

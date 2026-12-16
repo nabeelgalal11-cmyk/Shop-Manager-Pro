@@ -47,6 +47,7 @@ import { logger } from "./lib/logger.js";
 import { seedNjmvcTemplate } from "./routes/njmvc.js";
 import { runRenderSchemaMigrations } from "./lib/render-migrations.js";
 import { startAfterSchemaMigrations } from "./lib/startup.js";
+import { startOutreachWorker } from "./lib/outreach-worker.js";
 
 const publicBaseUrl = process.env.PUBLIC_BASE_URL?.trim();
 if (!publicBaseUrl) {
@@ -89,6 +90,7 @@ void startAfterSchemaMigrations({
       }
 
       logger.info({ port }, "Server listening");
+      startOutreachWorker();
     });
   },
   logger,

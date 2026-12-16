@@ -24,6 +24,8 @@ export const customersTable = pgTable("customers", {
   smsMarketingConsent: boolean("sms_marketing_consent").notNull().default(false),
   smsMarketingConsentAt: timestamp("sms_marketing_consent_at", { withTimezone: true }),
   smsMarketingConsentSource: text("sms_marketing_consent_source"),
+  smsMarketingOptOutAt: timestamp("sms_marketing_opt_out_at", { withTimezone: true }),
+  smsMarketingOptOutSource: text("sms_marketing_opt_out_source"),
   emailMarketingConsent: boolean("email_marketing_consent").notNull().default(false),
   emailMarketingConsentAt: timestamp("email_marketing_consent_at", { withTimezone: true }),
   emailMarketingConsentSource: text("email_marketing_consent_source"),
