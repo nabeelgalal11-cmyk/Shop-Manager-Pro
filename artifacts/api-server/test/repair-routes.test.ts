@@ -133,11 +133,24 @@ test("real auth session creates an RO and customer/vehicle mismatch is rejected 
       customerId,
       vehicleId,
       promisedAt: "2026-09-30T00:00:00.000Z",
+      openedAt: "2026-09-29T00:00:00.000Z",
     }),
   }, cookie);
   assert.equal(created.status, 201);
-  const createdOrder = await created.json() as { promisedAt: string };
+  const createdOrder = await created.json() as {
+    id: number; version: number; openedAt: string; createdAt: string; promisedAt: string;
+  };
   assert.equal(createdOrder.promisedAt, "2026-09-30T00:00:00.000Z");
+  assert.equal(createdOrder.openedAt, "2026-09-29T00:00:00.000Z");
+
+  const updated = await request(`/api/repair-orders/${createdOrder.id}/intake`, {
+    method: "PATCH",
+    body: JSON.stringify({ version: createdOrder.version, openedAt: "2026-09-25T00:00:00.000Z" }),
+  }, cookie);
+  assert.equal(updated.status, 200);
+  const updatedOrder = await updated.json() as { openedAt: string; createdAt: string };
+  assert.equal(updatedOrder.openedAt, "2026-09-25T00:00:00.000Z");
+  assert.equal(updatedOrder.createdAt, createdOrder.createdAt);
 
   const [other] = await db.insert(customersTable).values({ firstName: "Wrong", lastName: `${prefix}wrong` }).returning();
   const mismatch = await request("/api/repair-orders", {

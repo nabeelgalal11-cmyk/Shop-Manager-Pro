@@ -187,6 +187,9 @@ router.get("/:id", requirePermission("repair_orders", "view"), async (req, res):
 });
 router.patch("/:id/intake", requirePermission("repair_orders", "edit"), async (req, res): Promise<void> => {
   try {
+    if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "openedAt") && !hasManagerOverride(req)) {
+      throw new WorkflowError("Only a manager may change the work-order date", 403);
+    }
     const workflow = await getRepairOrderWorkflow(id(req.params.id));
     if (!canOperate(req, workflow.repairOrder.assignedToId)) throw new WorkflowError("Only the assigned technician or manager may update this repair order", 403);
     res.json(await updateIntake(workflow.repairOrder.id, Number(req.body.version), req.body, getUser(req)!.id));

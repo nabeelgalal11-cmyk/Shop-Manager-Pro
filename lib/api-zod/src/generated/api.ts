@@ -2339,7 +2339,8 @@ export const CreateRepairOrderBody = zod.object({
   "diagnosis": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "mileageIn": zod.int().nullish(),
-  "promisedAt": zod.coerce.date().nullish()
+  "promisedAt": zod.coerce.date().nullish(),
+  "openedAt": zod.coerce.date().optional()
 })
 
 export const CreateRepairOrderResponse = zod.object({
@@ -3004,7 +3005,8 @@ export const UpdateRepairOrderIntakeBody = zod.object({
   "notes": zod.string().nullish(),
   "mileageIn": zod.int().nullish(),
   "mileageOut": zod.int().nullish(),
-  "promisedAt": zod.coerce.date().nullish()
+  "promisedAt": zod.coerce.date().nullish(),
+  "openedAt": zod.coerce.date().optional()
 })
 
 export const UpdateRepairOrderIntakeResponse = zod.object({

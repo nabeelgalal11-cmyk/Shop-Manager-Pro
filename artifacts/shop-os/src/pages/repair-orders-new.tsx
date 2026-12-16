@@ -13,13 +13,21 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 
+function localTodayInputValue() {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
 const formSchema = z.object({
-  customerId: z.coerce.number().min(1, "Customer is required"),
-  vehicleId: z.coerce.number().min(1, "Vehicle is required"),
-  assignedToId: z.coerce.number().optional(),
-  priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
+  customerId: z.string().min(1, "Customer is required"),
+  vehicleId: z.string().min(1, "Vehicle is required"),
+  assignedToId: z.string().optional(),
+  priority: z.enum(["low", "normal", "high", "urgent"]),
   complaint: z.string().optional(),
-  mileageIn: z.coerce.number().min(0).optional(),
+  mileageIn: z.string().optional().refine((value) => !value || (Number.isFinite(Number(value)) && Number(value) >= 0), "Mileage must be zero or higher"),
+  openedAt: z.string().min(1, "Work order date is required"),
   promisedAt: z.string().optional(),
 });
 
@@ -37,14 +45,15 @@ export default function RepairOrdersNew() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      customerId: initialCustomerId,
-      vehicleId: initialVehicleId,
+      customerId: initialCustomerId ? String(initialCustomerId) : "",
+      vehicleId: initialVehicleId ? String(initialVehicleId) : "",
       priority: "normal",
       complaint: "",
+      openedAt: localTodayInputValue(),
     },
   });
 
-  const selectedCustomerId = form.watch("customerId");
+  const selectedCustomerId = Number(form.watch("customerId")) || undefined;
   const vehicleParams = selectedCustomerId ? { customerId: selectedCustomerId, limit: 100 } : undefined;
   const { data: vehicles } = useGetVehicles(vehicleParams, {
     query: {
@@ -65,12 +74,13 @@ export default function RepairOrdersNew() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const payload: RepairOrderInput = {
-      customerId: values.customerId,
-      vehicleId: values.vehicleId,
-      assignedToId: values.assignedToId || null,
-      priority: values.priority as any,
+      customerId: Number(values.customerId),
+      vehicleId: Number(values.vehicleId),
+      assignedToId: values.assignedToId ? Number(values.assignedToId) : null,
+      priority: values.priority,
       complaint: values.complaint || null,
-      mileageIn: values.mileageIn || null,
+      mileageIn: values.mileageIn ? Number(values.mileageIn) : null,
+      openedAt: new Date(`${values.openedAt}T00:00:00.000Z`).toISOString(),
     };
     if (values.promisedAt) {
       payload.promisedAt = new Date(values.promisedAt).toISOString();
@@ -90,7 +100,7 @@ export default function RepairOrdersNew() {
     );
   }
 
-  const empList = Array.isArray(employees) ? employees : employees?.data ?? [];
+  const empList = employees ?? [];
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -118,7 +128,7 @@ export default function RepairOrdersNew() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Customer <span className="text-destructive">*</span></FormLabel>
-                      <Select onValueChange={(val) => field.onChange(Number(val))} value={field.value ? String(field.value) : undefined}>
+                      <Select onValueChange={field.onChange} value={field.value || undefined}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger></FormControl>
                         <SelectContent>
                           {customers?.data?.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.firstName} {c.lastName}</SelectItem>)}
@@ -135,8 +145,8 @@ export default function RepairOrdersNew() {
                     <FormItem>
                       <FormLabel>Vehicle <span className="text-destructive">*</span></FormLabel>
                       <Select
-                        onValueChange={(val) => field.onChange(Number(val))}
-                        value={field.value ? String(field.value) : undefined}
+                        onValueChange={field.onChange}
+                        value={field.value || undefined}
                         disabled={!selectedCustomerId}
                       >
                         <FormControl>
@@ -164,7 +174,7 @@ export default function RepairOrdersNew() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Assign To (Technician)</FormLabel>
-                      <Select onValueChange={(val) => field.onChange(Number(val))} value={field.value ? String(field.value) : undefined}>
+                      <Select onValueChange={field.onChange} value={field.value || undefined}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select a technician" /></SelectTrigger></FormControl>
                         <SelectContent>
                           {empList.map(e => <SelectItem key={e.id} value={String(e.id)}>{e.firstName} {e.lastName}</SelectItem>)}
@@ -180,7 +190,7 @@ export default function RepairOrdersNew() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Priority</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                         <SelectContent>
                           <SelectItem value="low">Low</SelectItem>
@@ -212,6 +222,19 @@ export default function RepairOrdersNew() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <FormField
                   control={form.control}
+                  name="openedAt"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Work Order Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" data-testid="input-work-order-date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
                   name="mileageIn"
                   render={({ field }) => (
                     <FormItem>
@@ -223,7 +246,6 @@ export default function RepairOrdersNew() {
                           min={0}
                           {...field}
                           value={field.value ?? ""}
-                          onChange={(e) => field.onChange(e.target.value === "" ? undefined : Number(e.target.value))}
                         />
                       </FormControl>
                       <FormMessage />

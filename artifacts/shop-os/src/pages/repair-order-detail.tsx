@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useGetRepairOrder, getGetRepairOrderQueryKey,
+  useGetRepairOrder, getGetRepairOrderQueryKey, getGetRepairOrdersQueryKey,
   useUpdateRepairOrderIntake,
   useCreateRepairOrderRevision,
   useCompleteRepairOrderWorkflow,
@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Printer, Trash2, Plus, Save, FileText, Receipt, CreditCard, ExternalLink, CheckCircle2, XCircle, RotateCcw } from "lucide-react";
@@ -28,6 +29,12 @@ import { OilChangeReminder } from "@/components/oil-change-reminder";
 
 function fmtUsd(n: number | string) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(n));
+}
+
+function dateInputValue(value: string | Date | null | undefined) {
+  if (!value) return "";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
 }
 
 export default function RepairOrderDetail() {
@@ -64,6 +71,7 @@ export default function RepairOrderDetail() {
   const [diagnosis, setDiagnosis] = useState("");
   const [notes, setNotes] = useState("");
   const [priority, setPriority] = useState<"normal" | "high" | "urgent">("normal");
+  const [workOrderDate, setWorkOrderDate] = useState("");
 
   // Sync state when workflow loads
   useEffect(() => {
@@ -71,6 +79,7 @@ export default function RepairOrderDetail() {
       setDiagnosis(workflow.repairOrder.diagnosis || "");
       setNotes(workflow.repairOrder.notes || "");
       setPriority(workflow.repairOrder.priority as any);
+      setWorkOrderDate(dateInputValue(workflow.repairOrder.openedAt));
     }
   }, [workflow?.repairOrder]);
 
@@ -88,7 +97,9 @@ export default function RepairOrderDetail() {
   const canManageCommercial = managerOverride ||
     (!!user?.roles.includes("advisor") && (repairOrder as any).createdById === user?.id);
   const canEditIntake = can("repair_orders", "edit") &&
+    repairOrder.status !== "completed" && repairOrder.status !== "cancelled" &&
     (canOperate || (repairOrder as any).createdById === user?.id);
+  const canEditWorkOrderDate = can("repair_orders", "edit") && managerOverride;
   const canCreateRevision = can("estimates", "create") && canManageCommercial;
   const canComplete = can("repair_orders", "edit") && managerOverride;
   const canCancel = can("repair_orders", "delete") && managerOverride;
@@ -99,19 +110,38 @@ export default function RepairOrderDetail() {
   const vehicleName = vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : `Vehicle #${repairOrder.vehicleId}`;
 
   const handleSaveIntake = () => {
+    const dateChanged = canEditWorkOrderDate && workOrderDate !== dateInputValue(repairOrder.openedAt);
+    if (repairOrder.status === "completed" || repairOrder.status === "cancelled") {
+      if (!dateChanged) return;
+    }
+    const data: {
+      version: number;
+      diagnosis?: string;
+      notes?: string;
+      priority?: "normal" | "high" | "urgent";
+      openedAt?: string;
+    } = { version: repairOrder.version };
+    if (canEditIntake) {
+      data.diagnosis = diagnosis;
+      data.notes = notes;
+      data.priority = priority;
+    }
+    if (dateChanged) {
+      if (!workOrderDate) {
+        toast({ title: "Work order date is required", variant: "destructive" });
+        return;
+      }
+      data.openedAt = new Date(`${workOrderDate}T00:00:00.000Z`).toISOString();
+    }
     updateIntake.mutate(
       {
         id,
-        data: {
-          version: repairOrder.version,
-          diagnosis,
-          notes,
-          priority
-        }
+        data,
       },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetRepairOrderQueryKey(id) });
+          queryClient.invalidateQueries({ queryKey: getGetRepairOrdersQueryKey() });
           toast({ title: "Repair order updated" });
         },
         onError: (err: any) => toast({ title: "Failed to update", description: err.message, variant: "destructive" }),
@@ -374,8 +404,22 @@ export default function RepairOrderDetail() {
             </CardHeader>
             <CardContent className="pt-5 space-y-4">
               <div className="space-y-1.5">
+                <label htmlFor="work-order-date" className="text-xs font-semibold uppercase text-muted-foreground">Work Order Date</label>
+                <Input
+                  id="work-order-date"
+                  type="date"
+                  value={workOrderDate}
+                  onChange={(event) => setWorkOrderDate(event.target.value)}
+                  disabled={!canEditWorkOrderDate}
+                  data-testid="input-work-order-date"
+                />
+                <p className="text-xs text-muted-foreground">
+                  This date can be backdated. System-created time remains {new Date(repairOrder.createdAt).toLocaleString()}.
+                </p>
+              </div>
+              <div className="space-y-1.5">
                 <label className="text-xs font-semibold uppercase text-muted-foreground">Priority</label>
-                <Select value={priority} onValueChange={(v: any) => setPriority(v)}>
+                  <Select value={priority} onValueChange={(v: any) => setPriority(v)} disabled={!canEditIntake}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="normal">Normal</SelectItem>
@@ -398,7 +442,11 @@ export default function RepairOrderDetail() {
                 <label className="text-xs font-semibold uppercase text-muted-foreground">Internal Notes</label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!canEditIntake} />
               </div>
-              {canEditIntake && <Button className="w-full" onClick={handleSaveIntake} disabled={updateIntake.isPending}>
+              {(canEditIntake || canEditWorkOrderDate) && <Button
+                className="w-full"
+                onClick={handleSaveIntake}
+                disabled={updateIntake.isPending || ((!canEditIntake) && workOrderDate === dateInputValue(repairOrder.openedAt))}
+              >
                 <Save className="h-4 w-4 mr-2" /> {updateIntake.isPending ? "Saving..." : "Save Intake"}
               </Button>}
             </CardContent>

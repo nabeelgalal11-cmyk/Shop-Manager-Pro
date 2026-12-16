@@ -113,6 +113,7 @@ const snapshot = (customer: any, vehicle: any) => ({
 export async function createRepairOrder(input: {
   customerId: number; vehicleId: number; assignedToId?: number | null; priority?: "low" | "normal" | "high" | "urgent";
   complaint?: string | null; diagnosis?: string | null; notes?: string | null; mileageIn?: number | null; promisedAt?: Date | string | null;
+  openedAt?: Date | string | null;
 }, actorId: number) {
   return db.transaction(async (tx) => {
     const [[actor], [customer], [vehicle]] = await Promise.all([
@@ -124,6 +125,8 @@ export async function createRepairOrder(input: {
     if (!customer) throw new WorkflowError("Customer not found", 404);
     if (!vehicle || vehicle.customerId !== customer.id) throw new WorkflowError("Vehicle does not belong to customer", 422);
     const promisedAt = timestamp(input.promisedAt, "promisedAt");
+    const openedAt = timestamp(input.openedAt, "openedAt");
+    if (openedAt === null) throw new WorkflowError("Work order date is required");
     const [ro] = await tx.insert(repairOrdersTable).values({
       customerId: input.customerId,
       vehicleId: input.vehicleId,
@@ -134,6 +137,7 @@ export async function createRepairOrder(input: {
       notes: input.notes ?? null,
       mileageIn: input.mileageIn ?? null,
       promisedAt,
+      openedAt,
       createdById: actorId,
       status: "open",
       orderNumber: `RO-${Date.now()}-${randomBytes(3).toString("hex")}`,
@@ -146,17 +150,25 @@ export async function createRepairOrder(input: {
 export async function updateIntake(repairOrderId: number, version: number, input: Partial<{
   assignedToId: number | null; priority: "low" | "normal" | "high" | "urgent"; complaint: string | null;
   diagnosis: string | null; notes: string | null; mileageIn: number | null; mileageOut: number | null; promisedAt: Date | string | null;
+  openedAt: Date | string | null;
 }>, actorId: number) {
-  const allowed = ["assignedToId", "priority", "complaint", "diagnosis", "notes", "mileageIn", "mileageOut", "promisedAt"] as const;
+  const allowed = ["assignedToId", "priority", "complaint", "diagnosis", "notes", "mileageIn", "mileageOut", "promisedAt", "openedAt"] as const;
   const patch = Object.fromEntries(Object.entries(input).filter(([key]) => (allowed as readonly string[]).includes(key)));
   if (Object.prototype.hasOwnProperty.call(patch, "promisedAt")) {
     patch.promisedAt = timestamp(patch.promisedAt, "promisedAt") ?? null;
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, "openedAt")) {
+    const openedAt = timestamp(patch.openedAt, "openedAt");
+    if (!openedAt) throw new WorkflowError("Work order date is required");
+    patch.openedAt = openedAt;
   }
   return db.transaction(async (tx) => {
     const [ro] = await tx.select().from(repairOrdersTable).where(eq(repairOrdersTable.id, repairOrderId)).for("update");
     if (!ro) throw new WorkflowError("Repair order not found", 404);
     if (ro.version !== version) throw new WorkflowError("Repair order was changed by another user", 409);
-    if (ro.status === "completed" || ro.status === "cancelled") throw new WorkflowError("Cannot edit a closed repair order", 409);
+    const isClosed = ro.status === "completed" || ro.status === "cancelled";
+    const isWorkOrderDateOnlyUpdate = Object.keys(patch).length === 1 && Object.prototype.hasOwnProperty.call(patch, "openedAt");
+    if (isClosed && !isWorkOrderDateOnlyUpdate) throw new WorkflowError("Only the work-order date can be edited on a closed repair order", 409);
     const [updated] = await tx.update(repairOrdersTable).set({ ...patch, version: ro.version + 1, updatedAt: new Date() })
       .where(eq(repairOrdersTable.id, repairOrderId)).returning();
     await event(tx, repairOrderId, "note_added", actorId, { fields: Object.keys(patch) });

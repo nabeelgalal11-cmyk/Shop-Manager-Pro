@@ -93,6 +93,7 @@ function buildOrderHtml(ro: any, isLast: boolean): string {
         <div><div class="label">Mileage In</div><div class="value">${
           ro.mileageIn != null ? Number(ro.mileageIn).toLocaleString() + " mi" : "—"
         }</div></div>
+        <div><div class="label">Work Order Date</div><div class="value">${formatDate(ro.openedAt)}</div></div>
         <div><div class="label">Created</div><div class="value">${formatDate(ro.createdAt)}</div></div>
         <div><div class="label">Promised Date</div><div class="value">${formatDate(ro.promisedDate)}</div></div>
       </div>
@@ -382,7 +383,7 @@ export default function RepairOrders() {
                   <TableCell className="font-mono font-medium text-sm">
                     <div>{ro.orderNumber}</div>
                     <div className="text-[11px] text-muted-foreground font-sans font-normal mt-0.5">
-                      {formatDate(ro.createdAt)}
+                      {formatDate(ro.openedAt)}
                     </div>
                   </TableCell>
                   <TableCell>

@@ -6682,6 +6682,7 @@ components:
         notes: { type: [string, "null"] }
         mileageIn: { type: [integer, "null"] }
         promisedAt: { type: [string, "null"], format: date-time }
+        openedAt: { type: string, format: date-time }
     RepairOrderIntakeUpdate:
       type: object
       additionalProperties: false
@@ -6696,6 +6697,7 @@ components:
         mileageIn: { type: [integer, "null"] }
         mileageOut: { type: [integer, "null"] }
         promisedAt: { type: [string, "null"], format: date-time }
+        openedAt: { type: string, format: date-time }
     EstimateItem:
       type: object
       required: [id, estimateRevisionId, position, kind, description, quantity, unitPrice]

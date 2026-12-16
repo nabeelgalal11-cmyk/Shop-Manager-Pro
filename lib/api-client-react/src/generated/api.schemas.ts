@@ -2792,6 +2792,7 @@ export interface RepairOrderInput {
   mileageIn?: number | null;
   /** @nullable */
   promisedAt?: string | null;
+  openedAt?: string;
 }
 
 export type RepairOrderIntakeUpdatePriority = typeof RepairOrderIntakeUpdatePriority[keyof typeof RepairOrderIntakeUpdatePriority];
@@ -2822,6 +2823,7 @@ export interface RepairOrderIntakeUpdate {
   mileageOut?: number | null;
   /** @nullable */
   promisedAt?: string | null;
+  openedAt?: string;
 }
 
 export type EstimateItemInputKind = typeof EstimateItemInputKind[keyof typeof EstimateItemInputKind];

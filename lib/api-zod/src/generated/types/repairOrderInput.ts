@@ -23,4 +23,5 @@ export interface RepairOrderInput {
   mileageIn?: number | null;
   /** @nullable */
   promisedAt?: Date | null;
+  openedAt?: Date;
 }

@@ -25,4 +25,5 @@ export interface RepairOrderIntakeUpdate {
   mileageOut?: number | null;
   /** @nullable */
   promisedAt?: Date | null;
+  openedAt?: Date;
 }
