@@ -21,6 +21,15 @@ export const customersTable = pgTable("customers", {
   // Set true when a customer replies STOP to an SMS. All future SMS sends
   // are blocked until they text START/UNSTOP.
   smsOptOut: text("sms_opt_out").notNull().default("false"),
+  smsMarketingConsent: boolean("sms_marketing_consent").notNull().default(false),
+  smsMarketingConsentAt: timestamp("sms_marketing_consent_at", { withTimezone: true }),
+  smsMarketingConsentSource: text("sms_marketing_consent_source"),
+  emailMarketingConsent: boolean("email_marketing_consent").notNull().default(false),
+  emailMarketingConsentAt: timestamp("email_marketing_consent_at", { withTimezone: true }),
+  emailMarketingConsentSource: text("email_marketing_consent_source"),
+  emailMarketingOptOut: boolean("email_marketing_opt_out").notNull().default(false),
+  emailMarketingOptOutAt: timestamp("email_marketing_opt_out_at", { withTimezone: true }),
+  timeZone: text("time_zone"),
   taxExempt: boolean("tax_exempt").notNull().default(false),
   taxExemptNumber: text("tax_exempt_number"),
   squareCustomerId: text("square_customer_id").unique(),

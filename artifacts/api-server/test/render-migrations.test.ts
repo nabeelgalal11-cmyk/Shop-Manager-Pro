@@ -32,6 +32,7 @@ const migrations = [
   path.join(workspaceRoot, "lib/db/migrations/2026-10-05_persistent_auth_storage.sql"),
   path.join(workspaceRoot, "lib/db/migrations/2026-10-21_discount_code_policies.sql"),
   path.join(workspaceRoot, "lib/db/migrations/2026-12-06_estimate_pricing_rules.sql"),
+  path.join(workspaceRoot, "lib/db/migrations/2026-12-16_customer_outreach.sql"),
 ];
 
 let dataDirectory: string;
@@ -61,6 +62,17 @@ const declinedWorkPrerequisiteFixtures = `
   EXCEPTION WHEN duplicate_object THEN NULL;
   END $$;
   CREATE TABLE IF NOT EXISTS customers (id serial PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS messages (
+    id serial PRIMARY KEY,
+    customer_id integer REFERENCES customers(id)
+  );
+  CREATE TABLE IF NOT EXISTS role_permissions (
+    id serial PRIMARY KEY,
+    role text NOT NULL,
+    resource text NOT NULL,
+    action text NOT NULL,
+    UNIQUE (role, resource, action)
+  );
   CREATE TABLE IF NOT EXISTS customer_categories (id serial PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS vehicles (
     id serial PRIMARY KEY,
@@ -357,12 +369,13 @@ test("Render startup migrations apply all declared SQL columns twice without cha
       FROM information_schema.tables
       WHERE table_schema = current_schema()
         AND table_name IN (
-          'auth_sessions', 'auth_login_attempts', 'discount_code_policies',
-          'declined_work_recommendations', 'declined_work_events'
+           'auth_sessions', 'auth_login_attempts', 'discount_code_policies',
+           'declined_work_recommendations', 'declined_work_events',
+           'outreach_campaigns', 'outreach_deliveries', 'outreach_worker_state'
         );
     `),
-    "5",
-    "Render startup creates shared session, discount-code, and declined-work tables",
+    "8",
+    "Render startup creates shared session, discount-code, declined-work, and outreach tables",
   );
 
   assert.equal(legacyDataSnapshot(), beforeMigration);

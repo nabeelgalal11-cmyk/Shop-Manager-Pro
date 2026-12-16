@@ -57,6 +57,8 @@ tags:
     description: Development database snapshots and explicitly confirmed restores
   - name: square
     description: Square payment, Terminal, refund, and conservative synchronization operations
+  - name: outreach
+    description: Consent-based scheduled customer outreach and delivery history
 
 paths:
   /storage/inspection-photos:
@@ -2983,7 +2985,207 @@ paths:
         "403": { description: Restore is disabled outside development }
         "413": { description: Archive exceeds the upload limit }
 
+  /outreach/campaigns:
+    get:
+      operationId: listOutreachCampaigns
+      tags: [outreach]
+      summary: List customer outreach journeys
+      responses:
+        "200":
+          description: Campaign list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OutreachCampaign" }
+    post:
+      operationId: createOutreachCampaign
+      tags: [outreach]
+      summary: Create an unapproved outreach journey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutreachCampaignInput" }
+      responses:
+        "201":
+          description: Draft journey created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachCampaign" }
+        "400": { description: Invalid campaign details }
+  /outreach/campaigns/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      operationId: getOutreachCampaign
+      tags: [outreach]
+      summary: Get an outreach journey
+      responses:
+        "200":
+          description: Campaign details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachCampaign" }
+        "404": { description: Campaign not found }
+    patch:
+      operationId: updateOutreachCampaign
+      tags: [outreach]
+      summary: Update a draft or pause an active journey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutreachCampaignUpdate" }
+      responses:
+        "200":
+          description: Campaign updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachCampaign" }
+        "409": { description: Campaign cannot be edited in its current state }
+  /outreach/campaigns/{id}/preview:
+    post:
+      operationId: previewOutreachCampaign
+      tags: [outreach]
+      summary: Preview audience eligibility without sending messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Audience summary and rendered samples
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachPreview" }
+  /outreach/campaigns/{id}/approve:
+    post:
+      operationId: approveOutreachCampaign
+      tags: [outreach]
+      summary: Approve and activate a journey after rechecking consent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Approved campaign
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachCampaign" }
+        "409": { description: Campaign cannot be approved }
+  /outreach/campaigns/{id}/deliveries:
+    get:
+      operationId: listOutreachDeliveries
+      tags: [outreach]
+      summary: List delivery outcomes for a journey
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200":
+          description: Paginated delivery history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachDeliveryList" }
+  /outreach/customers/{customerId}/deliveries:
+    get:
+      operationId: listCustomerOutreachDeliveries
+      tags: [outreach]
+      summary: List outreach outcomes on a customer record
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Customer delivery history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OutreachDelivery" }
+  /outreach/status:
+    get:
+      operationId: getOutreachWorkerStatus
+      tags: [outreach]
+      summary: Check whether the scheduled worker has run
+      responses:
+        "200":
+          description: Worker configuration and last run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachWorkerStatus" }
+  /outreach/worker/process:
+    post:
+      operationId: processOutreachWorker
+      tags: [outreach]
+      summary: Reconcile and process due outreach jobs
+      security:
+        - outreachWorkerBearer: []
+      responses:
+        "200":
+          description: Worker run completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutreachWorkerResult" }
+        "401": { description: Invalid worker authorization }
+        "503": { description: Worker is not configured }
+  /outreach/unsubscribe/{token}:
+    get:
+      operationId: getOutreachUnsubscribePage
+      tags: [outreach]
+      summary: Confirm an email outreach opt-out
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Opt-out confirmation page }
+        "404": { description: Invalid or expired opt-out link }
+    post:
+      operationId: unsubscribeFromOutreach
+      tags: [outreach]
+      summary: Record the customer's email outreach opt-out
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Opt-out saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                required: [ok]
+        "404": { description: Invalid or expired opt-out link }
+
 components:
+  securitySchemes:
+    outreachWorkerBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque token
   parameters:
     RepairOrderId:
       name: id
@@ -3319,6 +3521,27 @@ components:
           enum: [email, sms, both]
         smsOptOut:
           type: string
+        smsMarketingConsent:
+          type: boolean
+        smsMarketingConsentAt:
+          type: ["string", "null"]
+          format: date-time
+        smsMarketingConsentSource:
+          type: ["string", "null"]
+        emailMarketingConsent:
+          type: boolean
+        emailMarketingConsentAt:
+          type: ["string", "null"]
+          format: date-time
+        emailMarketingConsentSource:
+          type: ["string", "null"]
+        emailMarketingOptOut:
+          type: boolean
+        emailMarketingOptOutAt:
+          type: ["string", "null"]
+          format: date-time
+        timeZone:
+          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time
@@ -3367,6 +3590,21 @@ components:
           enum: [email, sms, both]
         smsOptOut:
           type: string
+        timeZone:
+          type: string
+          nullable: true
+        smsMarketingConsent:
+          type: boolean
+          description: Must be explicitly confirmed by staff; defaults false for existing and new customers.
+        smsMarketingConsentSource:
+          type: string
+          nullable: true
+        emailMarketingConsent:
+          type: boolean
+          description: Must be explicitly confirmed by staff; defaults false for existing and new customers.
+        emailMarketingConsentSource:
+          type: string
+          nullable: true
       required:
         - firstName
         - lastName
@@ -3400,6 +3638,19 @@ components:
           enum: [email, sms, both]
         smsOptOut:
           type: string
+        timeZone:
+          type: string
+          nullable: true
+        smsMarketingConsent:
+          type: boolean
+        smsMarketingConsentSource:
+          type: string
+          nullable: true
+        emailMarketingConsent:
+          type: boolean
+        emailMarketingConsentSource:
+          type: string
+          nullable: true
 
     CustomerListResponse:
       type: object

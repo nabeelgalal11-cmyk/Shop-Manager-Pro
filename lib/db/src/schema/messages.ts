@@ -3,6 +3,7 @@ import { customersTable } from "./customers";
 import { repairOrdersTable } from "./repair_orders";
 import { estimatesTable } from "./estimates";
 import { invoicesTable } from "./invoices";
+import { outreachDeliveriesTable } from "./outreach";
 
 export const messagesTable = pgTable(
   "messages",
@@ -18,6 +19,9 @@ export const messagesTable = pgTable(
       onDelete: "set null",
     }),
     invoiceId: integer("invoice_id").references(() => invoicesTable.id, {
+      onDelete: "set null",
+    }),
+    outreachDeliveryId: integer("outreach_delivery_id").references(() => outreachDeliveriesTable.id, {
       onDelete: "set null",
     }),
     direction: text("direction").notNull(), // 'inbound' | 'outbound'
