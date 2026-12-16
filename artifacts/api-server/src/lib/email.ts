@@ -65,6 +65,55 @@ const DEFAULT_TEMPLATES = [
 </html>`,
   },
   {
+    key: "appointment_booking_created",
+    name: "Online Appointment Booking",
+    subject: "Appointment {{bookingStatus}} - {{shopName}}",
+    fromName: "915motors",
+    fromEmail: process.env.SMTP_USER || "onboarding@resend.dev",
+    enabled: "true",
+    bodyHtml: cardWrap("#2563eb", "Appointment Booking", `
+      <p>Hi {{customerName}},</p>
+      <p>Your appointment request with <strong>{{shopName}}</strong> has been received.</p>
+      <table style="width:100%;margin:20px 0;border-collapse:collapse;">
+        <tr><td style="padding:8px 0;color:#6b7280;">Status</td><td style="padding:8px 0;font-weight:bold;">{{bookingStatus}}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Service</td><td style="padding:8px 0;font-weight:bold;">{{serviceType}}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Date &amp; Time</td><td style="padding:8px 0;font-weight:bold;">{{appointmentDateTime}}</td></tr>
+      </table>
+      <p><a href="{{manageUrl}}" style="background:#2563eb;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;display:inline-block;font-weight:bold;">View, cancel, or reschedule</a></p>
+      <p style="font-size:12px;color:#6b7280;word-break:break-all;">If the button does not work, open: {{manageUrl}}</p>
+      <p style="color:#6b7280;font-size:14px;margin-top:28px;border-top:1px solid #e5e7eb;padding-top:18px;">Please contact the shop if you have questions.</p>`),
+  },
+  {
+    key: "appointment_booking_updated",
+    name: "Online Appointment Update",
+    subject: "Appointment update - {{shopName}}",
+    fromName: "915motors",
+    fromEmail: process.env.SMTP_USER || "onboarding@resend.dev",
+    enabled: "true",
+    bodyHtml: cardWrap("#2563eb", "Appointment Update", `
+      <p>Hi {{customerName}},</p>
+      <p>Your appointment with <strong>{{shopName}}</strong> has been updated.</p>
+      <table style="width:100%;margin:20px 0;border-collapse:collapse;">
+        <tr><td style="padding:8px 0;color:#6b7280;">Status</td><td style="padding:8px 0;font-weight:bold;">{{bookingStatus}}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Service</td><td style="padding:8px 0;font-weight:bold;">{{serviceType}}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Date &amp; Time</td><td style="padding:8px 0;font-weight:bold;">{{appointmentDateTime}}</td></tr>
+      </table>
+      <p><a href="{{manageUrl}}" style="background:#2563eb;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;display:inline-block;font-weight:bold;">Manage appointment</a></p>
+      <p style="font-size:12px;color:#6b7280;word-break:break-all;">{{manageUrl}}</p>`),
+  },
+  {
+    key: "appointment_booking_cancelled",
+    name: "Online Appointment Cancellation",
+    subject: "Appointment cancelled - {{shopName}}",
+    fromName: "915motors",
+    fromEmail: process.env.SMTP_USER || "onboarding@resend.dev",
+    enabled: "true",
+    bodyHtml: cardWrap("#71717a", "Appointment Cancelled", `
+      <p>Hi {{customerName}},</p>
+      <p>Your appointment for <strong>{{serviceType}}</strong> on <strong>{{appointmentDateTime}}</strong> has been cancelled.</p>
+      <p>Please contact {{shopName}} if you need help arranging another time.</p>`),
+  },
+  {
     key: "invoice_sent",
     name: "Invoice Sent",
     subject: "Invoice {{invoiceNumber}} from {{shopName}}",

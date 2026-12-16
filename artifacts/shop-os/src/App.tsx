@@ -74,6 +74,9 @@ import InspectionPublic from "@/pages/inspection-public";
 import EstimatePublic from "@/pages/estimate-public";
 import ResetPassword from "@/pages/reset-password";
 import { useLocation as useWouterLocation } from "wouter";
+import PublicBooking from "@/pages/public-booking";
+import PublicBookingManage from "@/pages/public-booking-manage";
+import BookingSettings from "@/pages/booking-settings";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -180,6 +183,7 @@ function Router() {
         <Route path="/inspections/:id" component={InspectionDetail} />
 
         <Route path="/appointments" component={Appointments} />
+        <Route path="/appointments/booking-settings" component={BookingSettings} />
         <Route path="/appointments/new" component={AppointmentsNew} />
         <Route path="/appointments/:id" component={AppointmentDetail} />
 
@@ -234,6 +238,8 @@ function Router() {
 function AuthGate() {
   const { user, loading } = useAuth();
   const [location] = useWouterLocation();
+  if (location === "/book") return <PublicBooking />;
+  if (location.startsWith("/book/manage/")) return <PublicBookingManage />;
   // Public, token-protected pay pages must be reachable without a session.
   if (location.startsWith("/pay/")) return <PayInvoice />;
   if (location.startsWith("/inspection/")) return <InspectionPublic />;

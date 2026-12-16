@@ -4644,7 +4644,7 @@ export const getAppointmentsQueryLimitDefault = 50;
 
 export const GetAppointmentsQueryParams = zod.object({
   "date": zod.date().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   "page": zod.coerce.number().int().default(getAppointmentsQueryPageDefault),
   "limit": zod.coerce.number().int().default(getAppointmentsQueryLimitDefault)
 })
@@ -4655,7 +4655,10 @@ export const GetAppointmentsResponse = zod.object({
   "customerId": zod.int(),
   "vehicleId": zod.int().optional(),
   "assignedToId": zod.int().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
+  "bookingServiceId": zod.int().nullish(),
+  "bookingResourceId": zod.int().nullish(),
+  "bookingSource": zod.enum(['staff', 'website']).optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
   "serviceType": zod.string(),
   "description": zod.string().optional(),
   "scheduledAt": zod.coerce.date(),
@@ -4773,7 +4776,8 @@ export const CreateAppointmentBody = zod.object({
   "customerId": zod.int(),
   "vehicleId": zod.int().optional(),
   "assignedToId": zod.int().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
+  "bookingServiceId": zod.int().optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   "serviceType": zod.string(),
   "description": zod.string().optional(),
   "scheduledAt": zod.coerce.date(),
@@ -4786,7 +4790,10 @@ export const CreateAppointmentResponse = zod.object({
   "customerId": zod.int(),
   "vehicleId": zod.int().optional(),
   "assignedToId": zod.int().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
+  "bookingServiceId": zod.int().nullish(),
+  "bookingResourceId": zod.int().nullish(),
+  "bookingSource": zod.enum(['staff', 'website']).optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
   "serviceType": zod.string(),
   "description": zod.string().optional(),
   "scheduledAt": zod.coerce.date(),
@@ -4905,7 +4912,10 @@ export const GetAppointmentResponse = zod.object({
   "customerId": zod.int(),
   "vehicleId": zod.int().optional(),
   "assignedToId": zod.int().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
+  "bookingServiceId": zod.int().nullish(),
+  "bookingResourceId": zod.int().nullish(),
+  "bookingSource": zod.enum(['staff', 'website']).optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
   "serviceType": zod.string(),
   "description": zod.string().optional(),
   "scheduledAt": zod.coerce.date(),
@@ -5023,7 +5033,8 @@ export const UpdateAppointmentBody = zod.object({
   "customerId": zod.int(),
   "vehicleId": zod.int().optional(),
   "assignedToId": zod.int().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
+  "bookingServiceId": zod.int().optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']).optional(),
   "serviceType": zod.string(),
   "description": zod.string().optional(),
   "scheduledAt": zod.coerce.date(),
@@ -5036,7 +5047,10 @@ export const UpdateAppointmentResponse = zod.object({
   "customerId": zod.int(),
   "vehicleId": zod.int().optional(),
   "assignedToId": zod.int().optional(),
-  "status": zod.enum(['scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
+  "bookingServiceId": zod.int().nullish(),
+  "bookingResourceId": zod.int().nullish(),
+  "bookingSource": zod.enum(['staff', 'website']).optional(),
+  "status": zod.enum(['pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'cancelled', 'no_show']),
   "serviceType": zod.string(),
   "description": zod.string().optional(),
   "scheduledAt": zod.coerce.date(),
@@ -5151,6 +5165,432 @@ export const DeleteAppointmentParams = zod.object({
 })
 
 export const DeleteAppointmentResponse = zod.void()
+
+
+/**
+ * @summary Get online booking settings
+ */
+export const GetAppointmentBookingSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "timeZone": zod.string(),
+  "workingHours": zod.record(zod.string(), zod.array(zod.object({
+  "start": zod.string(),
+  "end": zod.string()
+}))),
+  "holidays": zod.array(zod.coerce.date()),
+  "minimumLeadMinutes": zod.int(),
+  "maximumDaysAhead": zod.int(),
+  "slotIntervalMinutes": zod.int(),
+  "holdMinutes": zod.int(),
+  "confirmationPolicy": zod.enum(['request', 'confirm']),
+  "defaultResourceId": zod.int().nullable()
+})
+
+
+/**
+ * @summary Update online booking settings
+ */
+export const updateAppointmentBookingSettingsBodyTimeZoneMin = 1;
+export const updateAppointmentBookingSettingsBodyTimeZoneMax = 100;
+
+export const updateAppointmentBookingSettingsBodyWorkingHoursItemStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAppointmentBookingSettingsBodyWorkingHoursItemEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAppointmentBookingSettingsBodyMinimumLeadMinutesMin = 0;
+export const updateAppointmentBookingSettingsBodyMinimumLeadMinutesMax = 10080;
+
+export const updateAppointmentBookingSettingsBodyMaximumDaysAheadMin = 1;
+export const updateAppointmentBookingSettingsBodyMaximumDaysAheadMax = 180;
+
+export const updateAppointmentBookingSettingsBodyHoldMinutesMin = 1;
+export const updateAppointmentBookingSettingsBodyHoldMinutesMax = 30;
+
+
+
+export const UpdateAppointmentBookingSettingsBody = zod.object({
+  "enabled": zod.boolean(),
+  "timeZone": zod.string().min(updateAppointmentBookingSettingsBodyTimeZoneMin).max(updateAppointmentBookingSettingsBodyTimeZoneMax),
+  "workingHours": zod.record(zod.string(), zod.array(zod.object({
+  "start": zod.string().regex(updateAppointmentBookingSettingsBodyWorkingHoursItemStartRegExp),
+  "end": zod.string().regex(updateAppointmentBookingSettingsBodyWorkingHoursItemEndRegExp)
+}))),
+  "holidays": zod.array(zod.coerce.date()),
+  "minimumLeadMinutes": zod.int().min(updateAppointmentBookingSettingsBodyMinimumLeadMinutesMin).max(updateAppointmentBookingSettingsBodyMinimumLeadMinutesMax),
+  "maximumDaysAhead": zod.int().min(updateAppointmentBookingSettingsBodyMaximumDaysAheadMin).max(updateAppointmentBookingSettingsBodyMaximumDaysAheadMax),
+  "slotIntervalMinutes": zod.union([zod.literal(15),zod.literal(30),zod.literal(60)]),
+  "holdMinutes": zod.int().min(updateAppointmentBookingSettingsBodyHoldMinutesMin).max(updateAppointmentBookingSettingsBodyHoldMinutesMax),
+  "confirmationPolicy": zod.enum(['request', 'confirm']),
+  "defaultResourceId": zod.int().nullable()
+})
+
+export const UpdateAppointmentBookingSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "timeZone": zod.string(),
+  "workingHours": zod.record(zod.string(), zod.array(zod.object({
+  "start": zod.string(),
+  "end": zod.string()
+}))),
+  "holidays": zod.array(zod.coerce.date()),
+  "minimumLeadMinutes": zod.int(),
+  "maximumDaysAhead": zod.int(),
+  "slotIntervalMinutes": zod.int(),
+  "holdMinutes": zod.int(),
+  "confirmationPolicy": zod.enum(['request', 'confirm']),
+  "defaultResourceId": zod.int().nullable()
+})
+
+
+/**
+ * @summary List booking resources
+ */
+export const GetAppointmentBookingResourcesResponseItem = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "capacity": zod.int(),
+  "active": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetAppointmentBookingResourcesResponse = zod.array(GetAppointmentBookingResourcesResponseItem)
+
+
+/**
+ * @summary Create a booking resource
+ */
+export const createAppointmentBookingResourceBodyNameMin = 1;
+export const createAppointmentBookingResourceBodyNameMax = 100;
+
+export const createAppointmentBookingResourceBodyCapacityMin = 1;
+export const createAppointmentBookingResourceBodyCapacityMax = 50;
+
+
+
+export const CreateAppointmentBookingResourceBody = zod.object({
+  "name": zod.string().min(createAppointmentBookingResourceBodyNameMin).max(createAppointmentBookingResourceBodyNameMax),
+  "capacity": zod.int().min(createAppointmentBookingResourceBodyCapacityMin).max(createAppointmentBookingResourceBodyCapacityMax),
+  "active": zod.boolean()
+})
+
+export const CreateAppointmentBookingResourceResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "capacity": zod.int(),
+  "active": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a booking resource
+ */
+export const UpdateAppointmentBookingResourceParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateAppointmentBookingResourceBodyNameMin = 1;
+export const updateAppointmentBookingResourceBodyNameMax = 100;
+
+export const updateAppointmentBookingResourceBodyCapacityMin = 1;
+export const updateAppointmentBookingResourceBodyCapacityMax = 50;
+
+
+
+export const UpdateAppointmentBookingResourceBody = zod.object({
+  "name": zod.string().min(updateAppointmentBookingResourceBodyNameMin).max(updateAppointmentBookingResourceBodyNameMax),
+  "capacity": zod.int().min(updateAppointmentBookingResourceBodyCapacityMin).max(updateAppointmentBookingResourceBodyCapacityMax),
+  "active": zod.boolean()
+})
+
+export const UpdateAppointmentBookingResourceResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "capacity": zod.int(),
+  "active": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a booking resource
+ */
+export const DeleteAppointmentBookingResourceParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteAppointmentBookingResourceResponse = zod.void()
+
+
+/**
+ * @summary List appointment services
+ */
+export const GetAppointmentBookingServicesResponseItem = zod.object({
+  "id": zod.int(),
+  "resourceId": zod.int(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "durationMinutes": zod.int(),
+  "isPublic": zod.boolean(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int(),
+  "resourceName": zod.string().optional()
+})
+export const GetAppointmentBookingServicesResponse = zod.array(GetAppointmentBookingServicesResponseItem)
+
+
+/**
+ * @summary Create an appointment service
+ */
+export const createAppointmentBookingServiceBodyNameMin = 1;
+export const createAppointmentBookingServiceBodyNameMax = 100;
+
+export const createAppointmentBookingServiceBodyDescriptionMax = 1000;
+
+export const createAppointmentBookingServiceBodyDurationMinutesMin = 5;
+export const createAppointmentBookingServiceBodyDurationMinutesMax = 1440;
+
+export const createAppointmentBookingServiceBodySortOrderMin = 0;
+export const createAppointmentBookingServiceBodySortOrderMax = 10000;
+
+
+
+export const CreateAppointmentBookingServiceBody = zod.object({
+  "resourceId": zod.int(),
+  "name": zod.string().min(createAppointmentBookingServiceBodyNameMin).max(createAppointmentBookingServiceBodyNameMax),
+  "description": zod.string().max(createAppointmentBookingServiceBodyDescriptionMax).nullish(),
+  "durationMinutes": zod.int().min(createAppointmentBookingServiceBodyDurationMinutesMin).max(createAppointmentBookingServiceBodyDurationMinutesMax),
+  "isPublic": zod.boolean(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(createAppointmentBookingServiceBodySortOrderMin).max(createAppointmentBookingServiceBodySortOrderMax)
+})
+
+export const CreateAppointmentBookingServiceResponse = zod.object({
+  "id": zod.int(),
+  "resourceId": zod.int(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "durationMinutes": zod.int(),
+  "isPublic": zod.boolean(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int(),
+  "resourceName": zod.string().optional()
+})
+
+
+/**
+ * @summary Update an appointment service
+ */
+export const UpdateAppointmentBookingServiceParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateAppointmentBookingServiceBodyNameMin = 1;
+export const updateAppointmentBookingServiceBodyNameMax = 100;
+
+export const updateAppointmentBookingServiceBodyDescriptionMax = 1000;
+
+export const updateAppointmentBookingServiceBodyDurationMinutesMin = 5;
+export const updateAppointmentBookingServiceBodyDurationMinutesMax = 1440;
+
+export const updateAppointmentBookingServiceBodySortOrderMin = 0;
+export const updateAppointmentBookingServiceBodySortOrderMax = 10000;
+
+
+
+export const UpdateAppointmentBookingServiceBody = zod.object({
+  "resourceId": zod.int(),
+  "name": zod.string().min(updateAppointmentBookingServiceBodyNameMin).max(updateAppointmentBookingServiceBodyNameMax),
+  "description": zod.string().max(updateAppointmentBookingServiceBodyDescriptionMax).nullish(),
+  "durationMinutes": zod.int().min(updateAppointmentBookingServiceBodyDurationMinutesMin).max(updateAppointmentBookingServiceBodyDurationMinutesMax),
+  "isPublic": zod.boolean(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int().min(updateAppointmentBookingServiceBodySortOrderMin).max(updateAppointmentBookingServiceBodySortOrderMax)
+})
+
+export const UpdateAppointmentBookingServiceResponse = zod.object({
+  "id": zod.int(),
+  "resourceId": zod.int(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "durationMinutes": zod.int(),
+  "isPublic": zod.boolean(),
+  "active": zod.boolean(),
+  "sortOrder": zod.int(),
+  "resourceName": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete an appointment service
+ */
+export const DeleteAppointmentBookingServiceParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteAppointmentBookingServiceResponse = zod.void()
+
+
+/**
+ * @summary Get public booking services and shop details
+ */
+export const GetPublicAppointmentBookingConfigResponse = zod.object({
+  "enabled": zod.boolean(),
+  "shopName": zod.string(),
+  "phone": zod.string(),
+  "timeZone": zod.string(),
+  "confirmationPolicy": zod.enum(['request', 'confirm']),
+  "services": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "description": zod.string().nullish(),
+  "durationMinutes": zod.int()
+}))
+})
+
+
+/**
+ * @summary List available appointment slots
+ */
+export const GetPublicAppointmentAvailabilityQueryParams = zod.object({
+  "serviceId": zod.coerce.number().int(),
+  "from": zod.date(),
+  "to": zod.date()
+})
+
+export const GetPublicAppointmentAvailabilityResponse = zod.object({
+  "timeZone": zod.string(),
+  "slots": zod.array(zod.object({
+  "startsAt": zod.coerce.date(),
+  "endsAt": zod.coerce.date(),
+  "remainingCapacity": zod.int()
+}))
+})
+
+
+/**
+ * @summary Hold an available appointment slot
+ */
+export const createPublicAppointmentBookingHoldBodyServiceIdMin = 1;
+
+
+
+export const CreatePublicAppointmentBookingHoldBody = zod.object({
+  "serviceId": zod.int().min(createPublicAppointmentBookingHoldBodyServiceIdMin),
+  "startsAt": zod.coerce.date()
+})
+
+export const CreatePublicAppointmentBookingHoldResponse = zod.object({
+  "token": zod.string(),
+  "expiresAt": zod.coerce.date(),
+  "serviceName": zod.string(),
+  "startsAt": zod.coerce.date(),
+  "timeZone": zod.string()
+})
+
+
+/**
+ * @summary Submit customer details and confirm a held slot
+ */
+export const ConfirmPublicAppointmentBookingParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const confirmPublicAppointmentBookingBodyFirstNameMin = 1;
+export const confirmPublicAppointmentBookingBodyFirstNameMax = 100;
+
+export const confirmPublicAppointmentBookingBodyLastNameMin = 1;
+export const confirmPublicAppointmentBookingBodyLastNameMax = 100;
+
+export const confirmPublicAppointmentBookingBodyEmailMax = 254;
+
+export const confirmPublicAppointmentBookingBodyPhoneMax = 40;
+
+export const confirmPublicAppointmentBookingBodyVehicleYearMin = 1900;
+export const confirmPublicAppointmentBookingBodyVehicleYearMax = 2100;
+
+export const confirmPublicAppointmentBookingBodyVehicleMakeMax = 100;
+
+export const confirmPublicAppointmentBookingBodyVehicleModelMax = 100;
+
+export const confirmPublicAppointmentBookingBodyLicensePlateMax = 30;
+
+export const confirmPublicAppointmentBookingBodyContactWebsiteMax = 500;
+
+
+
+export const ConfirmPublicAppointmentBookingBody = zod.object({
+  "firstName": zod.string().min(confirmPublicAppointmentBookingBodyFirstNameMin).max(confirmPublicAppointmentBookingBodyFirstNameMax),
+  "lastName": zod.string().min(confirmPublicAppointmentBookingBodyLastNameMin).max(confirmPublicAppointmentBookingBodyLastNameMax),
+  "email": zod.email().max(confirmPublicAppointmentBookingBodyEmailMax),
+  "phone": zod.string().max(confirmPublicAppointmentBookingBodyPhoneMax).optional(),
+  "vehicleYear": zod.int().min(confirmPublicAppointmentBookingBodyVehicleYearMin).max(confirmPublicAppointmentBookingBodyVehicleYearMax).optional(),
+  "vehicleMake": zod.string().max(confirmPublicAppointmentBookingBodyVehicleMakeMax).optional(),
+  "vehicleModel": zod.string().max(confirmPublicAppointmentBookingBodyVehicleModelMax).optional(),
+  "licensePlate": zod.string().max(confirmPublicAppointmentBookingBodyLicensePlateMax).optional(),
+  "contactWebsite": zod.string().max(confirmPublicAppointmentBookingBodyContactWebsiteMax).optional()
+})
+
+export const ConfirmPublicAppointmentBookingResponse = zod.object({
+  "appointmentId": zod.int(),
+  "status": zod.enum(['pending', 'confirmed']),
+  "serviceType": zod.string(),
+  "scheduledAt": zod.coerce.date(),
+  "manageUrl": zod.string(),
+  "emailSent": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary View appointment using its private management link
+ */
+export const GetPublicAppointmentBookingParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const GetPublicAppointmentBookingResponse = zod.object({
+  "serviceType": zod.string(),
+  "serviceId": zod.int().nullable(),
+  "status": zod.string(),
+  "scheduledAt": zod.coerce.date(),
+  "estimatedDuration": zod.int(),
+  "timeZone": zod.string(),
+  "canCancel": zod.boolean(),
+  "canReschedule": zod.boolean(),
+  "message": zod.string().nullish(),
+  "emailSent": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Cancel or reschedule an appointment
+ */
+export const ManagePublicAppointmentBookingParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const managePublicAppointmentBookingBodyContactWebsiteMax = 500;
+
+
+
+export const ManagePublicAppointmentBookingBody = zod.object({
+  "action": zod.enum(['cancel', 'reschedule']),
+  "startsAt": zod.coerce.date().optional(),
+  "contactWebsite": zod.string().max(managePublicAppointmentBookingBodyContactWebsiteMax).optional()
+})
+
+export const ManagePublicAppointmentBookingResponse = zod.object({
+  "serviceType": zod.string(),
+  "serviceId": zod.int().nullable(),
+  "status": zod.string(),
+  "scheduledAt": zod.coerce.date(),
+  "estimatedDuration": zod.int(),
+  "timeZone": zod.string(),
+  "canCancel": zod.boolean(),
+  "canReschedule": zod.boolean(),
+  "message": zod.string().nullish(),
+  "emailSent": zod.boolean().optional()
+})
 
 
 /**

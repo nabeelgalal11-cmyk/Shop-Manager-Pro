@@ -6,7 +6,9 @@ import {
   useUpdateAppointment,
   useDeleteAppointment,
   getGetAppointmentsQueryKey,
+  useGetAppointmentBookingServices,
 } from "@workspace/api-client-react";
+import type { CreateAppointmentInputStatus } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,9 +65,11 @@ export default function AppointmentDetail() {
   const { data: appointment, isLoading, isError } = useGetAppointment(id, {
     query: { queryKey: getGetAppointmentQueryKey(id), enabled: id > 0 },
   });
+  const { data: bookingServices = [] } = useGetAppointmentBookingServices();
 
-  const [status, setStatus] = useState<string>("");
+  const [status, setStatus] = useState<CreateAppointmentInputStatus>("scheduled");
   const [serviceType, setServiceType] = useState("");
+  const [bookingServiceId, setBookingServiceId] = useState<number | undefined>();
   const [scheduledAt, setScheduledAt] = useState("");
   const [estimatedDuration, setEstimatedDuration] = useState<string>("");
   const [description, setDescription] = useState("");
@@ -76,6 +80,7 @@ export default function AppointmentDetail() {
     if (!appointment) return;
     setStatus(appointment.status);
     setServiceType(appointment.serviceType);
+    setBookingServiceId(appointment.bookingServiceId ?? undefined);
     setScheduledAt(toLocalInput(appointment.scheduledAt));
     setEstimatedDuration(appointment.estimatedDuration != null ? String(appointment.estimatedDuration) : "");
     setDescription(appointment.description ?? "");
@@ -120,6 +125,7 @@ export default function AppointmentDetail() {
         vehicleId: appointment.vehicleId,
         assignedToId: appointment.assignedToId,
         status,
+        bookingServiceId,
         serviceType,
         description: description || undefined,
         scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : appointment.scheduledAt,
@@ -129,7 +135,7 @@ export default function AppointmentDetail() {
     });
   };
 
-  const quickSetStatus = (next: string) => {
+  const quickSetStatus = (next: CreateAppointmentInputStatus) => {
     if (!appointment) return;
     updateMutation.mutate({
       id,
@@ -138,6 +144,7 @@ export default function AppointmentDetail() {
         vehicleId: appointment.vehicleId,
         assignedToId: appointment.assignedToId,
         status: next,
+        bookingServiceId: appointment.bookingServiceId ?? undefined,
         serviceType: appointment.serviceType,
         description: appointment.description ?? undefined,
         scheduledAt: appointment.scheduledAt,
@@ -272,7 +279,7 @@ export default function AppointmentDetail() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Status</label>
-              <Select value={status} onValueChange={setStatus}>
+              <Select value={status} onValueChange={value => setStatus(value as CreateAppointmentInputStatus)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {STATUS_OPTIONS.map(opt => (
@@ -288,6 +295,20 @@ export default function AppointmentDetail() {
               </label>
               <Input value={serviceType} onChange={e => setServiceType(e.target.value)} />
             </div>
+            {bookingServices.filter(service => service.active).length > 0 && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Configured service / resource</label>
+                <Select value={bookingServiceId ? String(bookingServiceId) : "none"} onValueChange={value => {
+                  if (value === "none") { setBookingServiceId(undefined); return; }
+                  const service = bookingServices.find(item => item.id === Number(value));
+                  setBookingServiceId(Number(value));
+                  if (service) { setServiceType(service.name); setEstimatedDuration(String(service.durationMinutes)); }
+                }}>
+                  <SelectTrigger data-testid="select-edit-appointment-service"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="none">No configured service</SelectItem>{bookingServices.filter(service => service.active).map(service => <SelectItem key={service.id} value={String(service.id)}>{service.name} · {service.durationMinutes} min · {service.resourceName || "Assigned resource"}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">

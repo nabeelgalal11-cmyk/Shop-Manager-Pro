@@ -23,6 +23,12 @@ import type {
   ActivityEventsPage,
   ActivityItem,
   Appointment,
+  AppointmentBookingResource,
+  AppointmentBookingResourceInput,
+  AppointmentBookingService,
+  AppointmentBookingServiceInput,
+  AppointmentBookingSettings,
+  AppointmentBookingSettingsInput,
   AppointmentListResponse,
   BoardPreference,
   CheckoutRedirect,
@@ -88,6 +94,7 @@ import type {
   GetInventoryParams,
   GetInvoicesParams,
   GetPaymentsParams,
+  GetPublicAppointmentAvailabilityParams,
   GetRecentActivityParams,
   GetRemindersParams,
   GetRepairOrderProfitabilityReportParams,
@@ -129,6 +136,14 @@ import type {
   PaymentInvoiceResult,
   PaymentReversalInput,
   ProductionBackupStatus,
+  PublicAppointmentAvailability,
+  PublicAppointmentBookingConfig,
+  PublicAppointmentBookingHold,
+  PublicAppointmentBookingHoldInput,
+  PublicAppointmentBookingInput,
+  PublicAppointmentBookingManageInput,
+  PublicAppointmentBookingResult,
+  PublicAppointmentBookingSummary,
   PublicEstimateRevision,
   PublicWorkflowInvoice,
   ReasonInput,
@@ -7584,6 +7599,1181 @@ export const useDeleteAppointment = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteAppointmentMutationOptions(options));
+    }
+
+export const getGetAppointmentBookingSettingsUrl = () => {
+
+
+
+
+  return `/api/appointments/booking/settings`
+}
+
+/**
+ * @summary Get online booking settings
+ */
+export const getAppointmentBookingSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingSettings> => {
+
+  return customFetch<AppointmentBookingSettings>(getGetAppointmentBookingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppointmentBookingSettingsQueryKey = () => {
+    return [
+    `/api/appointments/booking/settings`
+    ] as const;
+    }
+
+
+export const getGetAppointmentBookingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAppointmentBookingSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppointmentBookingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppointmentBookingSettings>>> = ({ signal }) => getAppointmentBookingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAppointmentBookingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAppointmentBookingSettings>>>
+export type GetAppointmentBookingSettingsQueryError = ErrorType<unknown>
+
+
+/** @summary Get online booking settings */
+export function useGetAppointmentBookingSettings<TData = Awaited<ReturnType<typeof getAppointmentBookingSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAppointmentBookingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAppointmentBookingSettingsUrl = () => {
+
+
+
+
+  return `/api/appointments/booking/settings`
+}
+
+/**
+ * @summary Update online booking settings
+ */
+export const updateAppointmentBookingSettings = async (appointmentBookingSettingsInput: AppointmentBookingSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingSettings> => {
+
+  return customFetch<AppointmentBookingSettings>(getUpdateAppointmentBookingSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appointmentBookingSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAppointmentBookingSettingsMutationKey = () => ['updateAppointmentBookingSettings'] as const;
+
+export const getUpdateAppointmentBookingSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingSettings>>, TError,UpdateAppointmentBookingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingSettings>>, TError,UpdateAppointmentBookingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAppointmentBookingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAppointmentBookingSettings>>, UpdateAppointmentBookingSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAppointmentBookingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAppointmentBookingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAppointmentBookingSettings>>>
+    export type UpdateAppointmentBookingSettingsMutationBody = BodyType<AppointmentBookingSettingsInput>
+    export type UpdateAppointmentBookingSettingsMutationError = ErrorType<unknown>
+    export type UpdateAppointmentBookingSettingsMutationVariables = {data: BodyType<AppointmentBookingSettingsInput>}
+
+    /** @summary Update online booking settings */
+export const useUpdateAppointmentBookingSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingSettings>>, TError,UpdateAppointmentBookingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAppointmentBookingSettings>>,
+        TError,
+        UpdateAppointmentBookingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAppointmentBookingSettingsMutationOptions(options));
+    }
+
+export const getGetAppointmentBookingResourcesUrl = () => {
+
+
+
+
+  return `/api/appointments/booking/resources`
+}
+
+/**
+ * @summary List booking resources
+ */
+export const getAppointmentBookingResources = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingResource[]> => {
+
+  return customFetch<AppointmentBookingResource[]>(getGetAppointmentBookingResourcesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppointmentBookingResourcesQueryKey = () => {
+    return [
+    `/api/appointments/booking/resources`
+    ] as const;
+    }
+
+
+export const getGetAppointmentBookingResourcesQueryOptions = <TData = Awaited<ReturnType<typeof getAppointmentBookingResources>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingResources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppointmentBookingResourcesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppointmentBookingResources>>> = ({ signal }) => getAppointmentBookingResources({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingResources>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAppointmentBookingResourcesQueryResult = NonNullable<Awaited<ReturnType<typeof getAppointmentBookingResources>>>
+export type GetAppointmentBookingResourcesQueryError = ErrorType<unknown>
+
+
+/** @summary List booking resources */
+export function useGetAppointmentBookingResources<TData = Awaited<ReturnType<typeof getAppointmentBookingResources>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingResources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAppointmentBookingResourcesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAppointmentBookingResourceUrl = () => {
+
+
+
+
+  return `/api/appointments/booking/resources`
+}
+
+/**
+ * @summary Create a booking resource
+ */
+export const createAppointmentBookingResource = async (appointmentBookingResourceInput: AppointmentBookingResourceInput, options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingResource> => {
+
+  return customFetch<AppointmentBookingResource>(getCreateAppointmentBookingResourceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appointmentBookingResourceInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAppointmentBookingResourceMutationKey = () => ['createAppointmentBookingResource'] as const;
+
+export const getCreateAppointmentBookingResourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppointmentBookingResource>>, TError,CreateAppointmentBookingResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAppointmentBookingResource>>, TError,CreateAppointmentBookingResourceMutationVariables, TContext> => {
+
+const mutationKey = getCreateAppointmentBookingResourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAppointmentBookingResource>>, CreateAppointmentBookingResourceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAppointmentBookingResource(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAppointmentBookingResourceMutationResult = NonNullable<Awaited<ReturnType<typeof createAppointmentBookingResource>>>
+    export type CreateAppointmentBookingResourceMutationBody = BodyType<AppointmentBookingResourceInput>
+    export type CreateAppointmentBookingResourceMutationError = ErrorType<unknown>
+    export type CreateAppointmentBookingResourceMutationVariables = {data: BodyType<AppointmentBookingResourceInput>}
+
+    /** @summary Create a booking resource */
+export const useCreateAppointmentBookingResource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppointmentBookingResource>>, TError,CreateAppointmentBookingResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAppointmentBookingResource>>,
+        TError,
+        CreateAppointmentBookingResourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAppointmentBookingResourceMutationOptions(options));
+    }
+
+export const getUpdateAppointmentBookingResourceUrl = (id: number,) => {
+
+
+
+
+  return `/api/appointments/booking/resources/${id}`
+}
+
+/**
+ * @summary Update a booking resource
+ */
+export const updateAppointmentBookingResource = async (id: number,
+    appointmentBookingResourceInput: AppointmentBookingResourceInput, options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingResource> => {
+
+  return customFetch<AppointmentBookingResource>(getUpdateAppointmentBookingResourceUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appointmentBookingResourceInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAppointmentBookingResourceMutationKey = () => ['updateAppointmentBookingResource'] as const;
+
+export const getUpdateAppointmentBookingResourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingResource>>, TError,UpdateAppointmentBookingResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingResource>>, TError,UpdateAppointmentBookingResourceMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAppointmentBookingResourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAppointmentBookingResource>>, UpdateAppointmentBookingResourceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAppointmentBookingResource(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAppointmentBookingResourceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAppointmentBookingResource>>>
+    export type UpdateAppointmentBookingResourceMutationBody = BodyType<AppointmentBookingResourceInput>
+    export type UpdateAppointmentBookingResourceMutationError = ErrorType<unknown>
+    export type UpdateAppointmentBookingResourceMutationVariables = {id: number;data: BodyType<AppointmentBookingResourceInput>}
+
+    /** @summary Update a booking resource */
+export const useUpdateAppointmentBookingResource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingResource>>, TError,UpdateAppointmentBookingResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAppointmentBookingResource>>,
+        TError,
+        UpdateAppointmentBookingResourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAppointmentBookingResourceMutationOptions(options));
+    }
+
+export const getDeleteAppointmentBookingResourceUrl = (id: number,) => {
+
+
+
+
+  return `/api/appointments/booking/resources/${id}`
+}
+
+/**
+ * @summary Delete a booking resource
+ */
+export const deleteAppointmentBookingResource = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAppointmentBookingResourceUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAppointmentBookingResourceMutationKey = () => ['deleteAppointmentBookingResource'] as const;
+
+export const getDeleteAppointmentBookingResourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAppointmentBookingResource>>, TError,DeleteAppointmentBookingResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAppointmentBookingResource>>, TError,DeleteAppointmentBookingResourceMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAppointmentBookingResourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAppointmentBookingResource>>, DeleteAppointmentBookingResourceMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAppointmentBookingResource(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAppointmentBookingResourceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAppointmentBookingResource>>>
+
+    export type DeleteAppointmentBookingResourceMutationError = ErrorType<unknown>
+    export type DeleteAppointmentBookingResourceMutationVariables = {id: number}
+
+    /** @summary Delete a booking resource */
+export const useDeleteAppointmentBookingResource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAppointmentBookingResource>>, TError,DeleteAppointmentBookingResourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAppointmentBookingResource>>,
+        TError,
+        DeleteAppointmentBookingResourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAppointmentBookingResourceMutationOptions(options));
+    }
+
+export const getGetAppointmentBookingServicesUrl = () => {
+
+
+
+
+  return `/api/appointments/booking/services`
+}
+
+/**
+ * @summary List appointment services
+ */
+export const getAppointmentBookingServices = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingService[]> => {
+
+  return customFetch<AppointmentBookingService[]>(getGetAppointmentBookingServicesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAppointmentBookingServicesQueryKey = () => {
+    return [
+    `/api/appointments/booking/services`
+    ] as const;
+    }
+
+
+export const getGetAppointmentBookingServicesQueryOptions = <TData = Awaited<ReturnType<typeof getAppointmentBookingServices>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingServices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAppointmentBookingServicesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppointmentBookingServices>>> = ({ signal }) => getAppointmentBookingServices({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingServices>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAppointmentBookingServicesQueryResult = NonNullable<Awaited<ReturnType<typeof getAppointmentBookingServices>>>
+export type GetAppointmentBookingServicesQueryError = ErrorType<unknown>
+
+
+/** @summary List appointment services */
+export function useGetAppointmentBookingServices<TData = Awaited<ReturnType<typeof getAppointmentBookingServices>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAppointmentBookingServices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAppointmentBookingServicesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAppointmentBookingServiceUrl = () => {
+
+
+
+
+  return `/api/appointments/booking/services`
+}
+
+/**
+ * @summary Create an appointment service
+ */
+export const createAppointmentBookingService = async (appointmentBookingServiceInput: AppointmentBookingServiceInput, options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingService> => {
+
+  return customFetch<AppointmentBookingService>(getCreateAppointmentBookingServiceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appointmentBookingServiceInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAppointmentBookingServiceMutationKey = () => ['createAppointmentBookingService'] as const;
+
+export const getCreateAppointmentBookingServiceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppointmentBookingService>>, TError,CreateAppointmentBookingServiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAppointmentBookingService>>, TError,CreateAppointmentBookingServiceMutationVariables, TContext> => {
+
+const mutationKey = getCreateAppointmentBookingServiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAppointmentBookingService>>, CreateAppointmentBookingServiceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAppointmentBookingService(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAppointmentBookingServiceMutationResult = NonNullable<Awaited<ReturnType<typeof createAppointmentBookingService>>>
+    export type CreateAppointmentBookingServiceMutationBody = BodyType<AppointmentBookingServiceInput>
+    export type CreateAppointmentBookingServiceMutationError = ErrorType<unknown>
+    export type CreateAppointmentBookingServiceMutationVariables = {data: BodyType<AppointmentBookingServiceInput>}
+
+    /** @summary Create an appointment service */
+export const useCreateAppointmentBookingService = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppointmentBookingService>>, TError,CreateAppointmentBookingServiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAppointmentBookingService>>,
+        TError,
+        CreateAppointmentBookingServiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAppointmentBookingServiceMutationOptions(options));
+    }
+
+export const getUpdateAppointmentBookingServiceUrl = (id: number,) => {
+
+
+
+
+  return `/api/appointments/booking/services/${id}`
+}
+
+/**
+ * @summary Update an appointment service
+ */
+export const updateAppointmentBookingService = async (id: number,
+    appointmentBookingServiceInput: AppointmentBookingServiceInput, options?: Parameters<typeof customFetch>[1]): Promise<AppointmentBookingService> => {
+
+  return customFetch<AppointmentBookingService>(getUpdateAppointmentBookingServiceUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(appointmentBookingServiceInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAppointmentBookingServiceMutationKey = () => ['updateAppointmentBookingService'] as const;
+
+export const getUpdateAppointmentBookingServiceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingService>>, TError,UpdateAppointmentBookingServiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingService>>, TError,UpdateAppointmentBookingServiceMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAppointmentBookingServiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAppointmentBookingService>>, UpdateAppointmentBookingServiceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAppointmentBookingService(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAppointmentBookingServiceMutationResult = NonNullable<Awaited<ReturnType<typeof updateAppointmentBookingService>>>
+    export type UpdateAppointmentBookingServiceMutationBody = BodyType<AppointmentBookingServiceInput>
+    export type UpdateAppointmentBookingServiceMutationError = ErrorType<unknown>
+    export type UpdateAppointmentBookingServiceMutationVariables = {id: number;data: BodyType<AppointmentBookingServiceInput>}
+
+    /** @summary Update an appointment service */
+export const useUpdateAppointmentBookingService = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAppointmentBookingService>>, TError,UpdateAppointmentBookingServiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAppointmentBookingService>>,
+        TError,
+        UpdateAppointmentBookingServiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAppointmentBookingServiceMutationOptions(options));
+    }
+
+export const getDeleteAppointmentBookingServiceUrl = (id: number,) => {
+
+
+
+
+  return `/api/appointments/booking/services/${id}`
+}
+
+/**
+ * @summary Delete an appointment service
+ */
+export const deleteAppointmentBookingService = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAppointmentBookingServiceUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAppointmentBookingServiceMutationKey = () => ['deleteAppointmentBookingService'] as const;
+
+export const getDeleteAppointmentBookingServiceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAppointmentBookingService>>, TError,DeleteAppointmentBookingServiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAppointmentBookingService>>, TError,DeleteAppointmentBookingServiceMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAppointmentBookingServiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAppointmentBookingService>>, DeleteAppointmentBookingServiceMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAppointmentBookingService(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAppointmentBookingServiceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAppointmentBookingService>>>
+
+    export type DeleteAppointmentBookingServiceMutationError = ErrorType<unknown>
+    export type DeleteAppointmentBookingServiceMutationVariables = {id: number}
+
+    /** @summary Delete an appointment service */
+export const useDeleteAppointmentBookingService = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAppointmentBookingService>>, TError,DeleteAppointmentBookingServiceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAppointmentBookingService>>,
+        TError,
+        DeleteAppointmentBookingServiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAppointmentBookingServiceMutationOptions(options));
+    }
+
+export const getGetPublicAppointmentBookingConfigUrl = () => {
+
+
+
+
+  return `/api/public/booking/config`
+}
+
+/**
+ * @summary Get public booking services and shop details
+ */
+export const getPublicAppointmentBookingConfig = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicAppointmentBookingConfig> => {
+
+  return customFetch<PublicAppointmentBookingConfig>(getGetPublicAppointmentBookingConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicAppointmentBookingConfigQueryKey = () => {
+    return [
+    `/api/public/booking/config`
+    ] as const;
+    }
+
+
+export const getGetPublicAppointmentBookingConfigQueryOptions = <TData = Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicAppointmentBookingConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>> = ({ signal }) => getPublicAppointmentBookingConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicAppointmentBookingConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>>
+export type GetPublicAppointmentBookingConfigQueryError = ErrorType<unknown>
+
+
+/** @summary Get public booking services and shop details */
+export function useGetPublicAppointmentBookingConfig<TData = Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentBookingConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicAppointmentBookingConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicAppointmentAvailabilityUrl = (params: GetPublicAppointmentAvailabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/public/booking/availability?${stringifiedParams}` : `/api/public/booking/availability`
+}
+
+/**
+ * @summary List available appointment slots
+ */
+export const getPublicAppointmentAvailability = async (params: GetPublicAppointmentAvailabilityParams, options?: Parameters<typeof customFetch>[1]): Promise<PublicAppointmentAvailability> => {
+
+  return customFetch<PublicAppointmentAvailability>(getGetPublicAppointmentAvailabilityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicAppointmentAvailabilityQueryKey = (params?: GetPublicAppointmentAvailabilityParams,) => {
+    return [
+    `/api/public/booking/availability`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPublicAppointmentAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof getPublicAppointmentAvailability>>, TError = ErrorType<unknown>>(params: GetPublicAppointmentAvailabilityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicAppointmentAvailabilityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicAppointmentAvailability>>> = ({ signal }) => getPublicAppointmentAvailability(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicAppointmentAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicAppointmentAvailability>>>
+export type GetPublicAppointmentAvailabilityQueryError = ErrorType<unknown>
+
+
+/** @summary List available appointment slots */
+export function useGetPublicAppointmentAvailability<TData = Awaited<ReturnType<typeof getPublicAppointmentAvailability>>, TError = ErrorType<unknown>>(
+ params: GetPublicAppointmentAvailabilityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicAppointmentAvailabilityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePublicAppointmentBookingHoldUrl = () => {
+
+
+
+
+  return `/api/public/booking/holds`
+}
+
+/**
+ * @summary Hold an available appointment slot
+ */
+export const createPublicAppointmentBookingHold = async (publicAppointmentBookingHoldInput: PublicAppointmentBookingHoldInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicAppointmentBookingHold> => {
+
+  return customFetch<PublicAppointmentBookingHold>(getCreatePublicAppointmentBookingHoldUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(publicAppointmentBookingHoldInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePublicAppointmentBookingHoldMutationKey = () => ['createPublicAppointmentBookingHold'] as const;
+
+export const getCreatePublicAppointmentBookingHoldMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPublicAppointmentBookingHold>>, TError,CreatePublicAppointmentBookingHoldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPublicAppointmentBookingHold>>, TError,CreatePublicAppointmentBookingHoldMutationVariables, TContext> => {
+
+const mutationKey = getCreatePublicAppointmentBookingHoldMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPublicAppointmentBookingHold>>, CreatePublicAppointmentBookingHoldMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPublicAppointmentBookingHold(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePublicAppointmentBookingHoldMutationResult = NonNullable<Awaited<ReturnType<typeof createPublicAppointmentBookingHold>>>
+    export type CreatePublicAppointmentBookingHoldMutationBody = BodyType<PublicAppointmentBookingHoldInput>
+    export type CreatePublicAppointmentBookingHoldMutationError = ErrorType<unknown>
+    export type CreatePublicAppointmentBookingHoldMutationVariables = {data: BodyType<PublicAppointmentBookingHoldInput>}
+
+    /** @summary Hold an available appointment slot */
+export const useCreatePublicAppointmentBookingHold = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPublicAppointmentBookingHold>>, TError,CreatePublicAppointmentBookingHoldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPublicAppointmentBookingHold>>,
+        TError,
+        CreatePublicAppointmentBookingHoldMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePublicAppointmentBookingHoldMutationOptions(options));
+    }
+
+export const getConfirmPublicAppointmentBookingUrl = (token: string,) => {
+
+
+
+
+  return `/api/public/booking/holds/${token}/confirm`
+}
+
+/**
+ * @summary Submit customer details and confirm a held slot
+ */
+export const confirmPublicAppointmentBooking = async (token: string,
+    publicAppointmentBookingInput: PublicAppointmentBookingInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicAppointmentBookingResult> => {
+
+  return customFetch<PublicAppointmentBookingResult>(getConfirmPublicAppointmentBookingUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(publicAppointmentBookingInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmPublicAppointmentBookingMutationKey = () => ['confirmPublicAppointmentBooking'] as const;
+
+export const getConfirmPublicAppointmentBookingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPublicAppointmentBooking>>, TError,ConfirmPublicAppointmentBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmPublicAppointmentBooking>>, TError,ConfirmPublicAppointmentBookingMutationVariables, TContext> => {
+
+const mutationKey = getConfirmPublicAppointmentBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmPublicAppointmentBooking>>, ConfirmPublicAppointmentBookingMutationVariables> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  confirmPublicAppointmentBooking(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmPublicAppointmentBookingMutationResult = NonNullable<Awaited<ReturnType<typeof confirmPublicAppointmentBooking>>>
+    export type ConfirmPublicAppointmentBookingMutationBody = BodyType<PublicAppointmentBookingInput>
+    export type ConfirmPublicAppointmentBookingMutationError = ErrorType<unknown>
+    export type ConfirmPublicAppointmentBookingMutationVariables = {token: string;data: BodyType<PublicAppointmentBookingInput>}
+
+    /** @summary Submit customer details and confirm a held slot */
+export const useConfirmPublicAppointmentBooking = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPublicAppointmentBooking>>, TError,ConfirmPublicAppointmentBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmPublicAppointmentBooking>>,
+        TError,
+        ConfirmPublicAppointmentBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmPublicAppointmentBookingMutationOptions(options));
+    }
+
+export const getGetPublicAppointmentBookingUrl = (token: string,) => {
+
+
+
+
+  return `/api/public/booking/manage/${token}`
+}
+
+/**
+ * @summary View appointment using its private management link
+ */
+export const getPublicAppointmentBooking = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<PublicAppointmentBookingSummary> => {
+
+  return customFetch<PublicAppointmentBookingSummary>(getGetPublicAppointmentBookingUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicAppointmentBookingQueryKey = (token: string,) => {
+    return [
+    `/api/public/booking/manage/${token}`
+    ] as const;
+    }
+
+
+export const getGetPublicAppointmentBookingQueryOptions = <TData = Awaited<ReturnType<typeof getPublicAppointmentBooking>>, TError = ErrorType<unknown>>(token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentBooking>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicAppointmentBookingQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicAppointmentBooking>>> = ({ signal }) => getPublicAppointmentBooking(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentBooking>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicAppointmentBookingQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicAppointmentBooking>>>
+export type GetPublicAppointmentBookingQueryError = ErrorType<unknown>
+
+
+/** @summary View appointment using its private management link */
+export function useGetPublicAppointmentBooking<TData = Awaited<ReturnType<typeof getPublicAppointmentBooking>>, TError = ErrorType<unknown>>(
+ token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentBooking>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicAppointmentBookingQueryOptions(token,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getManagePublicAppointmentBookingUrl = (token: string,) => {
+
+
+
+
+  return `/api/public/booking/manage/${token}`
+}
+
+/**
+ * @summary Cancel or reschedule an appointment
+ */
+export const managePublicAppointmentBooking = async (token: string,
+    publicAppointmentBookingManageInput: PublicAppointmentBookingManageInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicAppointmentBookingSummary> => {
+
+  return customFetch<PublicAppointmentBookingSummary>(getManagePublicAppointmentBookingUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(publicAppointmentBookingManageInput)
+  }
+);}
+
+
+
+
+
+export const getManagePublicAppointmentBookingMutationKey = () => ['managePublicAppointmentBooking'] as const;
+
+export const getManagePublicAppointmentBookingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof managePublicAppointmentBooking>>, TError,ManagePublicAppointmentBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof managePublicAppointmentBooking>>, TError,ManagePublicAppointmentBookingMutationVariables, TContext> => {
+
+const mutationKey = getManagePublicAppointmentBookingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof managePublicAppointmentBooking>>, ManagePublicAppointmentBookingMutationVariables> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  managePublicAppointmentBooking(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ManagePublicAppointmentBookingMutationResult = NonNullable<Awaited<ReturnType<typeof managePublicAppointmentBooking>>>
+    export type ManagePublicAppointmentBookingMutationBody = BodyType<PublicAppointmentBookingManageInput>
+    export type ManagePublicAppointmentBookingMutationError = ErrorType<unknown>
+    export type ManagePublicAppointmentBookingMutationVariables = {token: string;data: BodyType<PublicAppointmentBookingManageInput>}
+
+    /** @summary Cancel or reschedule an appointment */
+export const useManagePublicAppointmentBooking = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof managePublicAppointmentBooking>>, TError,ManagePublicAppointmentBookingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof managePublicAppointmentBooking>>,
+        TError,
+        ManagePublicAppointmentBookingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getManagePublicAppointmentBookingMutationOptions(options));
     }
 
 export const getGetSuppliersUrl = (params?: GetSuppliersParams,) => {

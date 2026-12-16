@@ -12,6 +12,7 @@
     "test:export-date-range": "node --import tsx --test test/export-date-range.test.ts",
     "test:owner-funding": "node --import tsx --test test/owner-funding.test.ts && NODE_ENV=test node --require tsx/cjs -e \"require('./test/owner-funding-routes.test.ts')\"",
     "test:render-migrations": "node --import tsx --test test/render-migrations.test.ts",
+    "test:appointment-booking": "node --import tsx --test test/appointment-booking.test.ts",
     "test:outreach": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/outreach-worker.test.ts')\" && node --import tsx --test test/outreach-policy.test.ts test/outreach-tokens.test.ts",
     "test:auth-security": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/auth-security.test.ts')\"",
     "test:oil-reminders": "NODE_ENV=test node --require tsx/cjs -e \"require('./test/oil-change-reminder.test.ts')\"",
@@ -59,6 +60,7 @@
     "drizzle-kit": "^0.31.10",
     "esbuild": "^0.28.1",
     "esbuild-plugin-pino": "^2.3.3",
+    "pg": "^8.20.0",
     "pino-pretty": "^13",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3"

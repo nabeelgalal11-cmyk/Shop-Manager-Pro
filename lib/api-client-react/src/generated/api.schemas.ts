@@ -1786,10 +1786,19 @@ export interface InspectionListResponse {
   limit: number;
 }
 
+export type AppointmentBookingSource = typeof AppointmentBookingSource[keyof typeof AppointmentBookingSource];
+
+
+export const AppointmentBookingSource = {
+  staff: 'staff',
+  website: 'website',
+} as const;
+
 export type AppointmentStatus = typeof AppointmentStatus[keyof typeof AppointmentStatus];
 
 
 export const AppointmentStatus = {
+  pending: 'pending',
   scheduled: 'scheduled',
   confirmed: 'confirmed',
   in_progress: 'in_progress',
@@ -1803,6 +1812,11 @@ export interface Appointment {
   customerId: number;
   vehicleId?: number;
   assignedToId?: number;
+  /** @nullable */
+  bookingServiceId?: number | null;
+  /** @nullable */
+  bookingResourceId?: number | null;
+  bookingSource?: AppointmentBookingSource;
   status: AppointmentStatus;
   serviceType: string;
   description?: string;
@@ -1820,6 +1834,7 @@ export type CreateAppointmentInputStatus = typeof CreateAppointmentInputStatus[k
 
 
 export const CreateAppointmentInputStatus = {
+  pending: 'pending',
   scheduled: 'scheduled',
   confirmed: 'confirmed',
   in_progress: 'in_progress',
@@ -1832,12 +1847,288 @@ export interface CreateAppointmentInput {
   customerId: number;
   vehicleId?: number;
   assignedToId?: number;
+  bookingServiceId?: number;
   status?: CreateAppointmentInputStatus;
   serviceType: string;
   description?: string;
   scheduledAt: string;
   estimatedDuration?: number;
   notes?: string;
+}
+
+export interface AppointmentBookingResource {
+  id: number;
+  name: string;
+  capacity: number;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppointmentBookingResourceInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 50
+     */
+  capacity: number;
+  active: boolean;
+}
+
+export interface AppointmentBookingService {
+  id: number;
+  resourceId: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  durationMinutes: number;
+  isPublic: boolean;
+  active: boolean;
+  sortOrder: number;
+  resourceName?: string;
+}
+
+export interface AppointmentBookingServiceInput {
+  resourceId: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  description?: string | null;
+  /**
+     * @minimum 5
+     * @maximum 1440
+     */
+  durationMinutes: number;
+  isPublic: boolean;
+  active: boolean;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  sortOrder: number;
+}
+
+export type AppointmentBookingSettingsWorkingHoursItem = {
+  start: string;
+  end: string;
+};
+
+export type AppointmentBookingSettingsWorkingHours = {[key: string]: AppointmentBookingSettingsWorkingHoursItem[]};
+
+export type AppointmentBookingSettingsConfirmationPolicy = typeof AppointmentBookingSettingsConfirmationPolicy[keyof typeof AppointmentBookingSettingsConfirmationPolicy];
+
+
+export const AppointmentBookingSettingsConfirmationPolicy = {
+  request: 'request',
+  confirm: 'confirm',
+} as const;
+
+export interface AppointmentBookingSettings {
+  enabled: boolean;
+  timeZone: string;
+  workingHours: AppointmentBookingSettingsWorkingHours;
+  holidays: string[];
+  minimumLeadMinutes: number;
+  maximumDaysAhead: number;
+  slotIntervalMinutes: number;
+  holdMinutes: number;
+  confirmationPolicy: AppointmentBookingSettingsConfirmationPolicy;
+  /** @nullable */
+  defaultResourceId: number | null;
+}
+
+export type AppointmentBookingSettingsInputWorkingHoursItem = {
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  start: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  end: string;
+};
+
+export type AppointmentBookingSettingsInputWorkingHours = {[key: string]: AppointmentBookingSettingsInputWorkingHoursItem[]};
+
+export type AppointmentBookingSettingsInputSlotIntervalMinutes = typeof AppointmentBookingSettingsInputSlotIntervalMinutes[keyof typeof AppointmentBookingSettingsInputSlotIntervalMinutes];
+
+
+export const AppointmentBookingSettingsInputSlotIntervalMinutes = {
+  NUMBER_15: 15,
+  NUMBER_30: 30,
+  NUMBER_60: 60,
+} as const;
+
+export type AppointmentBookingSettingsInputConfirmationPolicy = typeof AppointmentBookingSettingsInputConfirmationPolicy[keyof typeof AppointmentBookingSettingsInputConfirmationPolicy];
+
+
+export const AppointmentBookingSettingsInputConfirmationPolicy = {
+  request: 'request',
+  confirm: 'confirm',
+} as const;
+
+export interface AppointmentBookingSettingsInput {
+  enabled: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  timeZone: string;
+  workingHours: AppointmentBookingSettingsInputWorkingHours;
+  holidays: string[];
+  /**
+     * @minimum 0
+     * @maximum 10080
+     */
+  minimumLeadMinutes: number;
+  /**
+     * @minimum 1
+     * @maximum 180
+     */
+  maximumDaysAhead: number;
+  slotIntervalMinutes: AppointmentBookingSettingsInputSlotIntervalMinutes;
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  holdMinutes: number;
+  confirmationPolicy: AppointmentBookingSettingsInputConfirmationPolicy;
+  /** @nullable */
+  defaultResourceId: number | null;
+}
+
+export type PublicAppointmentBookingConfigConfirmationPolicy = typeof PublicAppointmentBookingConfigConfirmationPolicy[keyof typeof PublicAppointmentBookingConfigConfirmationPolicy];
+
+
+export const PublicAppointmentBookingConfigConfirmationPolicy = {
+  request: 'request',
+  confirm: 'confirm',
+} as const;
+
+export type PublicAppointmentBookingConfigServicesItem = {
+  id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  durationMinutes: number;
+};
+
+export interface PublicAppointmentBookingConfig {
+  enabled: boolean;
+  shopName: string;
+  phone: string;
+  timeZone: string;
+  confirmationPolicy: PublicAppointmentBookingConfigConfirmationPolicy;
+  services: PublicAppointmentBookingConfigServicesItem[];
+}
+
+export type PublicAppointmentAvailabilitySlotsItem = {
+  startsAt: string;
+  endsAt: string;
+  remainingCapacity: number;
+};
+
+export interface PublicAppointmentAvailability {
+  timeZone: string;
+  slots: PublicAppointmentAvailabilitySlotsItem[];
+}
+
+export interface PublicAppointmentBookingHoldInput {
+  /** @minimum 1 */
+  serviceId: number;
+  startsAt: string;
+}
+
+export interface PublicAppointmentBookingHold {
+  token: string;
+  expiresAt: string;
+  serviceName: string;
+  startsAt: string;
+  timeZone: string;
+}
+
+export interface PublicAppointmentBookingInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  firstName: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  lastName: string;
+  /** @maxLength 254 */
+  email: string;
+  /** @maxLength 40 */
+  phone?: string;
+  /**
+     * @minimum 1900
+     * @maximum 2100
+     */
+  vehicleYear?: number;
+  /** @maxLength 100 */
+  vehicleMake?: string;
+  /** @maxLength 100 */
+  vehicleModel?: string;
+  /** @maxLength 30 */
+  licensePlate?: string;
+  /** @maxLength 500 */
+  contactWebsite?: string;
+}
+
+export type PublicAppointmentBookingResultStatus = typeof PublicAppointmentBookingResultStatus[keyof typeof PublicAppointmentBookingResultStatus];
+
+
+export const PublicAppointmentBookingResultStatus = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+} as const;
+
+export interface PublicAppointmentBookingResult {
+  appointmentId: number;
+  status: PublicAppointmentBookingResultStatus;
+  serviceType: string;
+  scheduledAt: string;
+  manageUrl: string;
+  emailSent: boolean;
+  message: string;
+}
+
+export interface PublicAppointmentBookingSummary {
+  serviceType: string;
+  /** @nullable */
+  serviceId: number | null;
+  status: string;
+  scheduledAt: string;
+  estimatedDuration: number;
+  timeZone: string;
+  canCancel: boolean;
+  canReschedule: boolean;
+  /** @nullable */
+  message?: string | null;
+  emailSent?: boolean;
+}
+
+export type PublicAppointmentBookingManageInputAction = typeof PublicAppointmentBookingManageInputAction[keyof typeof PublicAppointmentBookingManageInputAction];
+
+
+export const PublicAppointmentBookingManageInputAction = {
+  cancel: 'cancel',
+  reschedule: 'reschedule',
+} as const;
+
+export interface PublicAppointmentBookingManageInput {
+  action: PublicAppointmentBookingManageInputAction;
+  startsAt?: string;
+  /** @maxLength 500 */
+  contactWebsite?: string;
 }
 
 export interface AppointmentListResponse {
@@ -3286,6 +3577,7 @@ export type GetAppointmentsStatus = typeof GetAppointmentsStatus[keyof typeof Ge
 
 
 export const GetAppointmentsStatus = {
+  pending: 'pending',
   scheduled: 'scheduled',
   confirmed: 'confirmed',
   in_progress: 'in_progress',
@@ -3293,6 +3585,12 @@ export const GetAppointmentsStatus = {
   cancelled: 'cancelled',
   no_show: 'no_show',
 } as const;
+
+export type GetPublicAppointmentAvailabilityParams = {
+  serviceId: number;
+  from: string;
+  to: string;
+};
 
 export type GetSuppliersParams = {
   search?: string;

@@ -11,6 +11,7 @@ export interface CreateAppointmentInput {
   customerId: number;
   vehicleId?: number;
   assignedToId?: number;
+  bookingServiceId?: number;
   status?: CreateAppointmentInputStatus;
   serviceType: string;
   description?: string;

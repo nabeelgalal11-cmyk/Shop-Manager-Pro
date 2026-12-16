@@ -22,7 +22,7 @@ import { NotificationsBell } from "@/components/notifications-bell";
 import { MessagesBell } from "@/components/messages-bell";
 import { GlobalSearch } from "@/components/global-search";
 
-interface NavItem { name: string; href: string; icon: any; resource?: string; adminOnly?: boolean }
+interface NavItem { name: string; href: string; icon: any; resource?: string; action?: string; adminOnly?: boolean }
 interface NavGroup {
   label: string;
   items: NavItem[];
@@ -38,6 +38,7 @@ const navGroups: NavGroup[] = [
       { name: "Declined Work", href: "/declined-work", icon: RotateCcw, resource: "estimates" },
       { name: "Invoices", href: "/invoices", icon: FileSpreadsheet, resource: "invoices" },
       { name: "Appointments", href: "/appointments", icon: Calendar, resource: "appointments" },
+      { name: "Booking settings", href: "/appointments/booking-settings", icon: Settings2, resource: "appointments", action: "edit" },
       { name: "Inspections", href: "/inspections", icon: ClipboardCheck, resource: "inspections" },
     ]
   },
@@ -114,7 +115,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const visibleGroups = navGroups
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => (!i.resource || can(i.resource as any, "view")) && (!i.adminOnly || isAdmin)),
+      items: g.items.filter((i) => (!i.resource || can(i.resource as any, (i.action || "view") as any)) && (!i.adminOnly || isAdmin)),
     }))
     .filter((g) => g.items.length > 0);
 

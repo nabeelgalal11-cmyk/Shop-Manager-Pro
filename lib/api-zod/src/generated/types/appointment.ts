@@ -5,6 +5,7 @@
  * ShopOS Auto Repair Management API
  * OpenAPI spec version: 0.1.0
  */
+import type { AppointmentBookingSource } from './appointmentBookingSource';
 import type { AppointmentStatus } from './appointmentStatus';
 import type { Customer } from './customer';
 import type { Employee } from './employee';
@@ -15,6 +16,11 @@ export interface Appointment {
   customerId: number;
   vehicleId?: number;
   assignedToId?: number;
+  /** @nullable */
+  bookingServiceId?: number | null;
+  /** @nullable */
+  bookingResourceId?: number | null;
+  bookingSource?: AppointmentBookingSource;
   status: AppointmentStatus;
   serviceType: string;
   description?: string;

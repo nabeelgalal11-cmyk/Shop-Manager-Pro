@@ -5,8 +5,10 @@ import { decideRevision, WorkflowError } from "../lib/repair-workflow.js";
 import { getStripeClient, getStripeSettings } from "../lib/stripe.js";
 import { getShopDocumentInfo } from "../lib/shop-settings.js";
 import { inspectionPhotoHandlers } from "./inspection-photos.js";
+import appointmentBookingPublicRouter from "./appointment-booking-public.js";
 
 const router: IRouter = Router();
+router.use("/booking", appointmentBookingPublicRouter);
 router.get("/inspections/:token/photo", inspectionPhotoHandlers.publicPhoto);
 router.get("/inspections/:token/photo/:photoPath", inspectionPhotoHandlers.publicPhoto);
 const error = (res: any, value: unknown) => {

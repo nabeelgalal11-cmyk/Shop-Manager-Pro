@@ -33,6 +33,7 @@ const migrations = [
   path.join(workspaceRoot, "lib/db/migrations/2026-10-21_discount_code_policies.sql"),
   path.join(workspaceRoot, "lib/db/migrations/2026-12-06_estimate_pricing_rules.sql"),
   path.join(workspaceRoot, "lib/db/migrations/2026-12-16_customer_outreach.sql"),
+  path.join(workspaceRoot, "lib/db/migrations/2026-12-16_appointment_booking.sql"),
 ];
 
 let dataDirectory: string;
@@ -78,6 +79,25 @@ const declinedWorkPrerequisiteFixtures = `
     id serial PRIMARY KEY,
     customer_id integer REFERENCES customers(id)
   );
+  CREATE TABLE IF NOT EXISTS appointments (
+    id serial PRIMARY KEY,
+    customer_id integer NOT NULL REFERENCES customers(id),
+    vehicle_id integer REFERENCES vehicles(id),
+    assigned_to_id integer REFERENCES employees(id),
+    status text NOT NULL DEFAULT 'scheduled',
+    service_type text NOT NULL,
+    description text,
+    scheduled_at timestamp NOT NULL,
+    estimated_duration integer,
+    notes text,
+    created_at timestamp NOT NULL DEFAULT now(),
+    updated_at timestamp NOT NULL DEFAULT now()
+  );
+  INSERT INTO customers (id) VALUES (9901);
+  INSERT INTO vehicles (id, customer_id) VALUES (9901, 9901);
+  INSERT INTO appointments
+    (id, customer_id, vehicle_id, service_type, scheduled_at, estimated_duration, notes)
+  VALUES (9901, 9901, 9901, 'legacy appointment', '2026-12-17 15:00:00', 60, 'preserve');
   CREATE TABLE IF NOT EXISTS repair_orders (
     id serial PRIMARY KEY,
     customer_id integer REFERENCES customers(id),
@@ -315,6 +335,9 @@ function legacyDataSnapshot(database = databaseUrl) {
         (SELECT id, description, amount FROM invoice_items WHERE id = 1) row_data),
       'shopSettings', (SELECT to_jsonb(row_data) FROM
         (SELECT id, legacy_value FROM shop_settings WHERE id = 1) row_data),
+      'appointment', (SELECT to_jsonb(row_data) FROM
+        (SELECT id, customer_id, vehicle_id, status, service_type, scheduled_at,
+                estimated_duration, notes FROM appointments WHERE id = 9901) row_data),
       'inventory', (SELECT jsonb_agg(to_jsonb(row_data) ORDER BY id) FROM
         (SELECT id, quantity, cost_price, created_at, legacy_value FROM inventory) row_data),
       'stockMovement', (SELECT to_jsonb(row_data) FROM
@@ -371,11 +394,14 @@ test("Render startup migrations apply all declared SQL columns twice without cha
         AND table_name IN (
            'auth_sessions', 'auth_login_attempts', 'discount_code_policies',
            'declined_work_recommendations', 'declined_work_events',
-           'outreach_campaigns', 'outreach_deliveries', 'outreach_worker_state'
+           'outreach_campaigns', 'outreach_deliveries', 'outreach_worker_state',
+           'appointment_resources', 'appointment_booking_services',
+           'appointment_booking_settings', 'appointment_booking_holds',
+           'appointment_booking_rate_limits'
         );
     `),
-    "8",
-    "Render startup creates shared session, discount-code, declined-work, and outreach tables",
+    "13",
+    "Render startup creates shared session, discount-code, declined-work, outreach, and booking tables",
   );
 
   assert.equal(legacyDataSnapshot(), beforeMigration);

@@ -10,6 +10,7 @@ export type GetAppointmentsStatus = typeof GetAppointmentsStatus[keyof typeof Ge
 
 
 export const GetAppointmentsStatus = {
+  pending: 'pending',
   scheduled: 'scheduled',
   confirmed: 'confirmed',
   in_progress: 'in_progress',

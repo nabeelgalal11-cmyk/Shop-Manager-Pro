@@ -1831,7 +1831,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [scheduled, confirmed, in_progress, completed, cancelled, no_show]
+            enum: [pending, scheduled, confirmed, in_progress, completed, cancelled, no_show]
         - name: page
           in: query
           schema:
@@ -1921,6 +1921,306 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  /appointments/booking/settings:
+    get:
+      operationId: getAppointmentBookingSettings
+      tags: [appointments]
+      summary: Get online booking settings
+      responses:
+        "200":
+          description: Booking settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentBookingSettings"
+    put:
+      operationId: updateAppointmentBookingSettings
+      tags: [appointments]
+      summary: Update online booking settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentBookingSettingsInput"
+      responses:
+        "200":
+          description: Updated booking settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentBookingSettings"
+
+  /appointments/booking/resources:
+    get:
+      operationId: getAppointmentBookingResources
+      tags: [appointments]
+      summary: List booking resources
+      responses:
+        "200":
+          description: Booking resources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentBookingResource"
+    post:
+      operationId: createAppointmentBookingResource
+      tags: [appointments]
+      summary: Create a booking resource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentBookingResourceInput"
+      responses:
+        "201":
+          description: Created booking resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentBookingResource"
+
+  /appointments/booking/resources/{id}:
+    put:
+      operationId: updateAppointmentBookingResource
+      tags: [appointments]
+      summary: Update a booking resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentBookingResourceInput"
+      responses:
+        "200":
+          description: Updated booking resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentBookingResource"
+    delete:
+      operationId: deleteAppointmentBookingResource
+      tags: [appointments]
+      summary: Delete a booking resource
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /appointments/booking/services:
+    get:
+      operationId: getAppointmentBookingServices
+      tags: [appointments]
+      summary: List appointment services
+      responses:
+        "200":
+          description: Appointment services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentBookingService"
+    post:
+      operationId: createAppointmentBookingService
+      tags: [appointments]
+      summary: Create an appointment service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentBookingServiceInput"
+      responses:
+        "201":
+          description: Created appointment service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentBookingService"
+
+  /appointments/booking/services/{id}:
+    put:
+      operationId: updateAppointmentBookingService
+      tags: [appointments]
+      summary: Update an appointment service
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentBookingServiceInput"
+      responses:
+        "200":
+          description: Updated appointment service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentBookingService"
+    delete:
+      operationId: deleteAppointmentBookingService
+      tags: [appointments]
+      summary: Delete an appointment service
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /public/booking/config:
+    get:
+      operationId: getPublicAppointmentBookingConfig
+      tags: [appointments]
+      summary: Get public booking services and shop details
+      responses:
+        "200":
+          description: Public booking configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentBookingConfig"
+
+  /public/booking/availability:
+    get:
+      operationId: getPublicAppointmentAvailability
+      tags: [appointments]
+      summary: List available appointment slots
+      parameters:
+        - name: serviceId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Available appointment slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentAvailability"
+
+  /public/booking/holds:
+    post:
+      operationId: createPublicAppointmentBookingHold
+      tags: [appointments]
+      summary: Hold an available appointment slot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicAppointmentBookingHoldInput"
+      responses:
+        "201":
+          description: Slot held temporarily
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentBookingHold"
+
+  /public/booking/holds/{token}/confirm:
+    post:
+      operationId: confirmPublicAppointmentBooking
+      tags: [appointments]
+      summary: Submit customer details and confirm a held slot
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicAppointmentBookingInput"
+      responses:
+        "201":
+          description: Appointment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentBookingResult"
+
+  /public/booking/manage/{token}:
+    get:
+      operationId: getPublicAppointmentBooking
+      tags: [appointments]
+      summary: View appointment using its private management link
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Appointment summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentBookingSummary"
+    post:
+      operationId: managePublicAppointmentBooking
+      tags: [appointments]
+      summary: Cancel or reschedule an appointment
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicAppointmentBookingManageInput"
+      responses:
+        "200":
+          description: Updated appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentBookingSummary"
 
   # ---- SUPPLIERS ----
   /suppliers:
@@ -5166,9 +5466,16 @@ components:
           type: integer
         assignedToId:
           type: integer
+        bookingServiceId:
+          type: ["integer", "null"]
+        bookingResourceId:
+          type: ["integer", "null"]
+        bookingSource:
+          type: string
+          enum: [staff, website]
         status:
           type: string
-          enum: [scheduled, confirmed, in_progress, completed, cancelled, no_show]
+          enum: [pending, scheduled, confirmed, in_progress, completed, cancelled, no_show]
         serviceType:
           type: string
         description:
@@ -5210,9 +5517,11 @@ components:
           type: integer
         assignedToId:
           type: integer
+        bookingServiceId:
+          type: integer
         status:
           type: string
-          enum: [scheduled, confirmed, in_progress, completed, cancelled, no_show]
+          enum: [pending, scheduled, confirmed, in_progress, completed, cancelled, no_show]
         serviceType:
           type: string
         description:
@@ -5228,6 +5537,204 @@ components:
         - customerId
         - serviceType
         - scheduledAt
+
+    AppointmentBookingResource:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        capacity: { type: integer }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, capacity, active, createdAt, updatedAt]
+
+    AppointmentBookingResourceInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        capacity: { type: integer, minimum: 1, maximum: 50 }
+        active: { type: boolean }
+      required: [name, capacity, active]
+
+    AppointmentBookingService:
+      type: object
+      properties:
+        id: { type: integer }
+        resourceId: { type: integer }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        durationMinutes: { type: integer }
+        isPublic: { type: boolean }
+        active: { type: boolean }
+        sortOrder: { type: integer }
+        resourceName: { type: string }
+      required: [id, resourceId, name, durationMinutes, isPublic, active, sortOrder]
+
+    AppointmentBookingServiceInput:
+      type: object
+      properties:
+        resourceId: { type: integer }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: ["string", "null"], maxLength: 1000 }
+        durationMinutes: { type: integer, minimum: 5, maximum: 1440 }
+        isPublic: { type: boolean }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0, maximum: 10000 }
+      required: [resourceId, name, durationMinutes, isPublic, active, sortOrder]
+
+    AppointmentBookingSettings:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        timeZone: { type: string }
+        workingHours:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                start: { type: string }
+                end: { type: string }
+              required: [start, end]
+        holidays:
+          type: array
+          items: { type: string, format: date }
+        minimumLeadMinutes: { type: integer }
+        maximumDaysAhead: { type: integer }
+        slotIntervalMinutes: { type: integer }
+        holdMinutes: { type: integer }
+        confirmationPolicy: { type: string, enum: [request, confirm] }
+        defaultResourceId: { type: ["integer", "null"] }
+      required: [enabled, timeZone, workingHours, holidays, minimumLeadMinutes, maximumDaysAhead, slotIntervalMinutes, holdMinutes, confirmationPolicy, defaultResourceId]
+
+    AppointmentBookingSettingsInput:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        timeZone: { type: string, minLength: 1, maxLength: 100 }
+        workingHours:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                start: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+                end: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+              required: [start, end]
+        holidays:
+          type: array
+          items: { type: string, format: date }
+        minimumLeadMinutes: { type: integer, minimum: 0, maximum: 10080 }
+        maximumDaysAhead: { type: integer, minimum: 1, maximum: 180 }
+        slotIntervalMinutes: { type: integer, enum: [15, 30, 60] }
+        holdMinutes: { type: integer, minimum: 1, maximum: 30 }
+        confirmationPolicy: { type: string, enum: [request, confirm] }
+        defaultResourceId: { type: ["integer", "null"] }
+      required: [enabled, timeZone, workingHours, holidays, minimumLeadMinutes, maximumDaysAhead, slotIntervalMinutes, holdMinutes, confirmationPolicy, defaultResourceId]
+
+    PublicAppointmentBookingConfig:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        shopName: { type: string }
+        phone: { type: string }
+        timeZone: { type: string }
+        confirmationPolicy: { type: string, enum: [request, confirm] }
+        services:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              description: { type: ["string", "null"] }
+              durationMinutes: { type: integer }
+            required: [id, name, durationMinutes]
+      required: [enabled, shopName, phone, timeZone, confirmationPolicy, services]
+
+    PublicAppointmentAvailability:
+      type: object
+      properties:
+        timeZone: { type: string }
+        slots:
+          type: array
+          items:
+            type: object
+            properties:
+              startsAt: { type: string, format: date-time }
+              endsAt: { type: string, format: date-time }
+              remainingCapacity: { type: integer }
+            required: [startsAt, endsAt, remainingCapacity]
+      required: [timeZone, slots]
+
+    PublicAppointmentBookingHoldInput:
+      type: object
+      properties:
+        serviceId: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+      required: [serviceId, startsAt]
+
+    PublicAppointmentBookingHold:
+      type: object
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+        serviceName: { type: string }
+        startsAt: { type: string, format: date-time }
+        timeZone: { type: string }
+      required: [token, expiresAt, serviceName, startsAt, timeZone]
+
+    PublicAppointmentBookingInput:
+      type: object
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: string, maxLength: 40 }
+        vehicleYear: { type: integer, minimum: 1900, maximum: 2100 }
+        vehicleMake: { type: string, maxLength: 100 }
+        vehicleModel: { type: string, maxLength: 100 }
+        licensePlate: { type: string, maxLength: 30 }
+        contactWebsite: { type: string, maxLength: 500 }
+      required: [firstName, lastName, email]
+
+    PublicAppointmentBookingResult:
+      type: object
+      properties:
+        appointmentId: { type: integer }
+        status: { type: string, enum: [pending, confirmed] }
+        serviceType: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        manageUrl: { type: string }
+        emailSent: { type: boolean }
+        message: { type: string }
+      required: [appointmentId, status, serviceType, scheduledAt, manageUrl, emailSent, message]
+
+    PublicAppointmentBookingSummary:
+      type: object
+      properties:
+        serviceType: { type: string }
+        serviceId: { type: ["integer", "null"] }
+        status: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        estimatedDuration: { type: integer }
+        timeZone: { type: string }
+        canCancel: { type: boolean }
+        canReschedule: { type: boolean }
+        message: { type: ["string", "null"] }
+        emailSent: { type: boolean }
+      required: [serviceType, serviceId, status, scheduledAt, estimatedDuration, timeZone, canCancel, canReschedule]
+
+    PublicAppointmentBookingManageInput:
+      type: object
+      properties:
+        action: { type: string, enum: [cancel, reschedule] }
+        startsAt: { type: string, format: date-time }
+        contactWebsite: { type: string, maxLength: 500 }
+      required: [action]
 
     AppointmentListResponse:
       type: object

@@ -26,6 +26,7 @@ export * from "./inventory";
 export * from "./stock_movements";
 export * from "./inspections";
 export * from "./appointments";
+export * from "./appointment-booking";
 export * from "./time_entries";
 export * from "./expenses";
 export * from "./owner_funding";
