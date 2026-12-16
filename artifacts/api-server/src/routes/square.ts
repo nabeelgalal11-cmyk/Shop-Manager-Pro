@@ -16,7 +16,7 @@ const fail = (res: any, err: unknown) => {
   logger.info({ status: e.status, code: e.code, message: e.message }, "Square request failed");
   res.status(e.status).json({ error: e.message, code: e.code });
 };
-const parsed = <T,>(result: { success: boolean; data?: T; error?: { message: string } }, res: any): T | null => { if (result.success) return result.data as T; res.status(400).json({ error: result.error?.message ?? "Invalid request" }); return null; };
+const parsed = <T,>(result: { success: true; data: T } | { success: false; error: { message: string } }, res: any): T | null => { if (result.success) return result.data; res.status(400).json({ error: result.error.message || "Invalid request" }); return null; };
 type PosState = { invoiceId: number; amountCents: number; userId: number; locationId: string; nonce: string; exp: number };
 const stateSecret = () => process.env.SESSION_SECRET || (process.env.NODE_ENV === "production" ? (() => { throw new SquareError("SESSION_SECRET is required for mobile payments", 503, "SQUARE_SESSION_SECRET_NOT_CONFIGURED"); })() : "dev-only-insecure-secret");
 const signState = (value: PosState) => { const data = Buffer.from(JSON.stringify(value)).toString("base64url"); return `${data}.${createHmac("sha256", stateSecret()).update(data).digest("base64url")}`; };
